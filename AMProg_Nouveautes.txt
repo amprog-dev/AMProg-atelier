@@ -7,16 +7,29 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.69 - 02/12/2026 - Fonctions M du DeltaMab 400
+----------------------------------------------
+- Tournage, DeltaMab 400 : les codes du frein de l'axe C sont ceux de la
+  liste des fonctions M de la machine : M105 (validation du freinage de
+  l'axe C) après chaque positionnement de la broche, M106 (dévalidation)
+  avant de la repositionner et en fin d'opération. Ils remplacent M255 et
+  M254, y compris sur une machine déjà enregistrée.
+- Tournage, DeltaMab 400 : dans le Bloc ISO libre, la liste « Insérer une
+  fonction M » propose les fonctions M de la machine (celles de son écran
+  « Fonction M ») avec leur description. La fonction choisie est ajoutée à
+  la fin du bloc, sa description en commentaire ; pour M3 Sxx, M2=3 S2=xx…,
+  une alerte rappelle de remplacer « xx » par la valeur.
+
+
 2.68 - 02/12/2026 - Frein de l'axe C (DeltaMab 400)
 ---------------------------------------------------
 - Tournage, DeltaMab 400 : en positionné (perçage à l'axe C, poches,
   méplats et gravure à l'axe Y), l'axe C est freiné après chaque
-  positionnement de la broche (M255) et défreiné avant de la repositionner
-  et en fin d'opération (M254), donc avant de reprendre le tournage ou de
+  positionnement de la broche et défreiné avant de la repositionner
+  et en fin d'opération, donc avant de reprendre le tournage ou de
   passer à une autre entité. Pas de frein en TRANSMIT ni en TRACYL.
 - Onglet Machine : case « Frein de l'axe C » et codes de freinage et de
-  défreinage réglables (M255 et M254 par défaut, à confirmer sur la
-  machine).
+  défreinage réglables.
 
 
 2.67 - 02/12/2026 - Mise à jour de la version atelier opérationnelle

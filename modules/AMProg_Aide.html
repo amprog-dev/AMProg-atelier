@@ -140,7 +140,7 @@ footer{grid-column:1/-1;color:var(--muted);font-size:14px;text-align:center}
 <header>
   <a class="back" href="../AMProg_atelier.html" title="Page d’accueil AMProg">← AMProg</a>
   <h1><span>AM</span>Notice d’utilisation</h1>
-  <p class="sub">Programmer une pièce en fraisage ou en tournage avec AMProg, étape par étape.<br><span class="ver">Notice du 02/12/2026 · noyau 2.68</span></p>
+  <p class="sub">Programmer une pièce en fraisage ou en tournage avec AMProg, étape par étape.<br><span class="ver">Notice du 02/12/2026 · noyau 2.69</span></p>
 </header>
 
 <nav class="toc" aria-label="Sommaire">
@@ -243,7 +243,7 @@ footer{grid-column:1/-1;color:var(--muted);font-size:14px;text-align:center}
   </ul>
   <div class="two">
     <div><h4>Fraisage</h4><p>Parc de départ : DMG 65V et 85VL (Sinumerik), Haas, Mikron HSM600U (Heidenhain iTNC 530).</p></div>
-    <div><h4>Tournage</h4><p>Parc de départ : Tour T400/T500 (NUM 1060 T) et DeltaMab 400 (Sinumerik One, axes C et Y). Vitesse de broche, sens de rotation, gamme, point de changement d’outil, approche et arrosage sont propres à chaque phase. Réglage <span class="ui">Frein de l’axe C</span> (coché sur le DeltaMab 400) : en positionné (perçage à l’axe C, opérations à l’axe Y), l’axe C est freiné après chaque positionnement de la broche (M255) et défreiné avant d’en changer et en fin d’opération (M254), avant de reprendre le tournage ; pas de frein en TRANSMIT ni en TRACYL. Les deux codes se règlent dans l’onglet.</p></div>
+    <div><h4>Tournage</h4><p>Parc de départ : Tour T400/T500 (NUM 1060 T) et DeltaMab 400 (Sinumerik One, axes C et Y). Vitesse de broche, sens de rotation, gamme, point de changement d’outil, approche et arrosage sont propres à chaque phase. Réglage <span class="ui">Frein de l’axe C</span> (coché sur le DeltaMab 400) : en positionné (perçage à l’axe C, opérations à l’axe Y), le freinage de l’axe C est validé après chaque positionnement de la broche (M105) et dévalidé avant d’en changer et en fin d’opération (M106), avant de reprendre le tournage ; pas de frein en TRANSMIT ni en TRACYL. Les deux codes se règlent dans l’onglet.</p></div>
   </div>
 
   <h3 id="piece">2 · Pièce et brut</h3>
@@ -476,7 +476,7 @@ footer{grid-column:1/-1;color:var(--muted);font-size:14px;text-align:center}
 <div class="op" id="op-tournage-c_grav"><h5>Gravure <small>Gravure sur cylindre (texte ou DXF)</small> <span class="xpb ">Expert · axe C Sinumerik</span></h5><p>Gravure de texte (police bâton, comme la gravure du fraisage) ou d’un dessin DXF sur l’extérieur d’un cylindre, avec une fraise à graver tournante montée en radial. Enroulé (TRACYL) : le dessin suit le cylindre, Y = développé sur le Ø de la surface, la commande pilote l’axe C. Axe Y : broche bloquée à l’angle d’ancrage (SPOS), X suit la courbure pour garder la profondeur (dessin étroit, ± R/2 au plus). Orientation : autour de la pièce ou le long de l’axe ; vu de l’extérieur, le dessin n’est jamais en miroir. Le point d’ancrage (Z, angle C) est le pied du premier caractère (ou le milieu, ou la fin, selon l’alignement), ou le point du DXF choisi. Gravure au centre du trait, passes de profondeur en aller-retour. « | » passe à la ligne.</p><div class="skv"><figure><svg viewBox="0 0 340 200" role="img" aria-label="Cylindre déroulé (TRACYL)"><rect class="pa" x="30" y="30" width="282" height="136"/><line class="ax2" x1="30" y1="166" x2="322" y2="166"/><polygon class="ahm" points="322,166 316.4,168.2 316.4,163.8"/><text class="m" x="326" y="170.5" text-anchor="start">Z</text><line class="ax2" x1="30" y1="166" x2="30" y2="20"/><polygon class="ahm" points="30,20 32.2,25.6 27.8,25.6"/><text class="m" x="40" y="24" text-anchor="start">C (tour de la pièce)</text><text class="eng" x="96" y="116">AMProg</text><circle class="hl" cx="96" cy="116" r="3.5"/><text class="k" x="96" y="140" text-anchor="start">Z, C du point d’ancrage</text><line class="dm" x1="82" y1="116" x2="82" y2="86"/><polygon class="ah" points="82,86 84.6,92.5 79.4,92.5"/><polygon class="ah" points="82,116 79.4,109.5 84.6,109.5"/><text class="k" x="76" y="105.5" text-anchor="end">H</text><text class="m" x="170" y="194" text-anchor="middle">surface de la pièce déroulée à son Ø</text></svg><figcaption>Cylindre déroulé (TRACYL)</figcaption></figure></div></div>
 </div>
 <div class="grp">Divers</div><div class="ops">
-<div class="op" id="op-tournage-iso"><h5>Bloc ISO <small>Bloc ISO libre</small></h5><p>Lignes insérées telles quelles : arrêt M00 pour retournement, M01, appel de sous-programme G77, changement d’origine…</p></div>
+<div class="op" id="op-tournage-iso"><h5>Bloc ISO <small>Bloc ISO libre</small></h5><p>Lignes insérées telles quelles : arrêt M00 pour retournement, M01, appel de sous-programme G77, changement d’origine… Sur le DeltaMab 400, la liste « Insérer une fonction M » ajoute une fonction M de la machine avec sa description.</p></div>
 </div>
 </section>
 
@@ -521,6 +521,6 @@ footer{grid-column:1/-1;color:var(--muted);font-size:14px;text-align:center}
 </section>
 </main>
 
-<footer>AMProg · notice d’utilisation · conçu et développé par <b>Benoit MADELAINE</b> - Ingénieur d’Études - ENSAM Cluny · <span class="ver">Notice du 02/12/2026 · noyau 2.68</span></footer>
+<footer>AMProg · notice d’utilisation · conçu et développé par <b>Benoit MADELAINE</b> - Ingénieur d’Études - ENSAM Cluny · <span class="ver">Notice du 02/12/2026 · noyau 2.69</span></footer>
 </main>
 </body></html>

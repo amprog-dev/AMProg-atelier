@@ -8567,7 +8567,7 @@ td.calc small{display:block;font:11px var(--mono);color:var(--muted);white-space
 
 </script>
 <script>
-const CORE_VER='2.68';
+const CORE_VER='2.69';
 const ATELIER_FILE='AMProg_Tournage_4axes_atelier.html',ATELIER_BUILD='02/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='tournage',ED_NAME='AMProg Tournage',ED_OTHER='AMProg Tournage 2 axes',CTRL_OFF=["fanuc", "mazak"];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
@@ -9604,9 +9604,19 @@ const OPS={
     fields:[GR('Alésage'),N('zd','Z de la face','mm'),N('depth','Profondeur','mm'),SEL('cyc','Cycle',[['85','G85'],['89','G89 avec temporisation']]),N('dwell','Temporisation EF','s',{show:p=>p.cyc==='89'})],
     def:()=>({zd:0,depth:15,cyc:'85',dwell:.5})},
   iso:{label:'Bloc ISO libre',group:'Divers',tools:[],gen:null,noTool:true,
-    hint:'Lignes insérées telles quelles : arrêt M00 pour retournement, M01, appel de sous-programme G77, changement d’origine…',
-    fields:[GR('Code'),{k:'code',label:'Blocs ISO',type:'area'}],def:()=>({code:'M00 (RETOURNEMENT DE LA PIECE)'})}
+    hint:'Lignes insérées telles quelles : arrêt M00 pour retournement, M01, appel de sous-programme G77, changement d’origine… Sur le DeltaMab 400, la liste « Insérer une fonction M » ajoute une fonction M de la machine avec sa description.',
+    fields:[GR('Code'),{type:'html',fn:mfnPick},{k:'code',label:'Blocs ISO',type:'area'}],def:()=>({code:'M00 (RETOURNEMENT DE LA PIECE)'})}
 };
+/* (2.69) fonctions M de la machine, proposées dans le Bloc ISO libre : DeltaMab 400 = liste affichée par son masque Easy Screen « Fonction M »
+   (fonction_m.com, textes mytx_fra.txt de la machine ; les fonctions en commentaire dans le masque, options absentes, ne sont pas reprises).
+   Choisie dans la liste, la fonction est ajoutée en fin de bloc avec sa description en commentaire ; « xx » = valeur à compléter (alerte). */
+const MFN={deltamab:[['M0','Arrêt programme systématique'],['M1','Arrêt programme conditionnel'],['M2','Fin de programme avec retour au début de programme'],['M17','Fin de sous-programme'],
+  ['M30','Fin de programme, comme M2'],['M32','Fin de programme sans arrêt broche'],['M3 Sxx','Rotation broche tournage sens horaire'],['M4 Sxx','Rotation broche tournage sens anti-horaire'],['M5','Arrêt broche tournage'],
+  ['M2=3 S2=xx','Rotation broche fraisage sens horaire'],['M2=4 S2=xx','Rotation broche fraisage sens anti-horaire'],['M2=5','Arrêt broche fraisage'],['M8','Arrosage basse pression'],['M9','Arrêt arrosages'],
+  ['M105','Validation freinage axe C'],['M106','Dévalidation freinage axe C'],['M128','Pose bras palpeur outil'],['M129','Dépose bras palpeur outil'],['M151','Passage broche en axe C1'],['M152','Marche évacuateur'],['M153','Arrêt évacuateur']]};
+const mfnOf=M=>M&&MFN[M.mfn]||null;
+function mfnPick(){const L=mfnOf(curMach());if(!L)return'';
+  return`<div class="f wide"><label for="f_mfn">Insérer une fonction M (${esc(curMach().name)})</label><select id="f_mfn" data-mfn="1"><option value="">Choisir une fonction…</option>${L.map(([c,d],i)=>`<option value="${i}">${esc(c)} : ${esc(d)}</option>`).join('')}</select><small>La fonction est ajoutée à la fin du bloc, avec sa description en commentaire. Remplacez « xx » par la valeur.</small></div>`;}
 const PINFO=new WeakMap();
 
 /* ============ État du projet ============ */
@@ -9615,7 +9625,7 @@ const PINFO=new WeakMap();
 /* réglages par défaut de chaque commande (machine ajoutée, champs manquants) ; aussi l'ancienne liste par défaut, reprise par position (machV < 2) */
 const MACH_STD=()=>[{name:'Tour NUM 1060 T',ctrl:'num'},{name:'Tour Sinumerik One',ctrl:'sinumerik',wcs:'G54',tcx:0,tcz:0,tcall:'td',share:'',axc:true,axy:true,tsp:2,msp:1,tsmax:6000},{name:'Tour Fanuc 0i-TF',ctrl:'fanuc',share:''},{name:'Tour Mazak QTN (SmoothG)',ctrl:'mazak',share:'',tfmt:'T0101'}];
 /* parc par défaut (noyau 2.32) : tours de l'atelier et droit du mode expert (core/xp.js) */
-const MACH_DEF=()=>{const S=MACH_STD();return[{...S[0],name:'Tour T400/T500',xp:'none'},{...S[1],name:'DeltaMab 400',xp:'full',cfr:true}];};
+const MACH_DEF=()=>{const S=MACH_STD();return[{...S[0],name:'Tour T400/T500',xp:'none'},{...S[1],name:'DeltaMab 400',xp:'full',cfr:true,mfn:'deltamab'}];};
 const MACH_DROP=['Tour NUM 1060 T','Tour Sinumerik One','Tour Fanuc 0i-TF','Tour Mazak QTN (SmoothG)']; /* machines par défaut d'avant 2.32 retirées du parc du navigateur */
 const CTRLS={num:'NUM 1060 T',sinumerik:'Siemens Sinumerik One',fanuc:'Fanuc 0i-TF',mazak:'Mazak Mazatrol SmoothG (EIA)'};
 /* commandes à codes G « Fanuc système A » : Fanuc, Mazak en EIA/ISO */
@@ -9666,7 +9676,9 @@ function ensurePhases(o){
   if(!Array.isArray(o.phases)||!o.phases.length)o.phases=[{id:uid(),name:'Phase 10',P:o.P||baseP(),ops:o.ops||[]}];
   o.phases.forEach((ph,i)=>{ph.id=ph.id||uid();ph.name=ph.name||`Phase ${(i+1)*10}`;ph.P={...baseP(),...(ph.P||{})};ph.ops=(ph.ops||[]).filter(x=>OPS[x.type]).map(x=>({...x,id:x.id||uid()}));});
   /* machines : liste libre (machV 2) ; ancien projet = 3 machines par position ; sans machines = parc du navigateur ou liste d'origine */
-  const md=MACH_STD(),byCtrl=m=>({...(md.find(d=>d.ctrl===m.ctrl)||md[0]),...(m.cfr===undefined&&/delta\s*mab/i.test(m.name||'')?{cfr:true}:{}),...m}); /* (2.68) frein de l'axe C : DeltaMab 400 enregistrée avant 2.68 */
+  const md=MACH_STD(),byCtrl=m=>{const o={...(md.find(d=>d.ctrl===m.ctrl)||md[0]),...(m.cfr===undefined&&/delta\s*mab/i.test(m.name||'')?{cfr:true}:{}),...(m.mfn===undefined&&/delta\s*mab/i.test(m.name||'')?{mfn:'deltamab'}:{}),...m};
+    /* (2.68) frein de l'axe C : DeltaMab 400 enregistrée avant 2.68 ; (2.69) codes provisoires M255 / M254 de la 2.68 remplacés par M105 / M106 */
+    if(o.cfrOn==='M255')delete o.cfrOn;if(o.cfrOff==='M254')delete o.cfrOff;return o;};
   if(o.machV>=2&&Array.isArray(o.machines)&&o.machines.length)o.machines=o.machines.map(byCtrl);
   else if(Array.isArray(o.machines)&&o.machines.length)o.machines=md.map((d,i)=>({...d,...(o.machines[i]||{}),ctrl:d.ctrl}));
   else o.machines=(parcLoad('numt',MACH_DEF(),MACH_DROP)||MACH_DEF()).map(byCtrl);
@@ -9736,6 +9748,7 @@ function generate(){orgSync();
     if(JI.length){both(`N${90000+i+1} (OP${i+1})`);JM.add(i+1);}both(`(OP${i+1} - ${up(opLabel(op))})`);tolLines(op).forEach(l=>both(l));
     /* reprise : le premier mouvement après l'étiquette est le dégagement au point de changement d'outil (avant l'appel d'outil, ou avant des blocs libres) */
     if(def.noTool){if(JI.length)both(tcLine);String(op.p.code||'').split('\n').forEach(l=>{if(!l.trim())return;const cm=[];const code=l.trim().replace(/\(([^)]*)\)/g,(m,c)=>{cm.push(up(c).trim());return' ';});both((up(code).replace(/"/g,'').replace(/\s+/g,' ').trim()+(cm.length?' ('+cm.join(' - ')+')':'')).trim());});ranges[op.id]=[s0,out.length-1];sranges[op.id]=[m0,sim.length-1];
+      if(String(op.p.code||'').split('\n').some(l=>/xx/i.test(l.replace(/\([^)]*\)/g,'').replace(/;.*/,''))))W('Valeur à compléter dans le bloc : remplacez « xx » (vitesse, pression…).',i);
       if(CTRL()==='sinumerik')W('Bloc recopié tel quel : vérifiez qu’il est écrit pour Sinumerik One (M0, M1, G4 F… ; pas de G77 ni de codes NUM).',i);
       if(isFanT(CTRL()))W('Bloc recopié tel quel : vérifiez qu’il est écrit pour la '+(CTRL()==='mazak'?'Mazak en EIA/ISO':'Fanuc')+' (M00, M01, G04 X… ; point décimal sur les cotes, pas de codes NUM).',i);return;}
     const T=toolOf(op);if(!T){W('Aucun outil sélectionné.',i);out.length=s0;sim.length=m0;JM.delete(i+1);return;}
@@ -10541,7 +10554,7 @@ function renderMach(){const ed=$('#machEd'),P=state.P,{f,s}=progFields(P);
       ${sie?`<div class="f"><label for="m_wcs">Décalage d’origine</label><select id="m_wcs" data-m="wcs">${['G54','G55','G56','G57'].map(g=>`<option${(M.wcs||'G54')===g?' selected':''}>${g}</option>`).join('')}</select></div>
       <div class="f"><label for="m_tcall">Appel d’outil</label><select id="m_tcall" data-m="tcall"><option value="td"${!M.tcall||M.tcall==='td'?' selected':''}>Tourelle : T1 D1</option><option value="m6"${M.tcall==='m6'?' selected':''}>T1 M6 puis D1</option><option value="nom"${M.tcall==='nom'?' selected':''}>Par nom : T="NOM" puis D1</option></select></div>
       <div class="f chk"><label title="WORKPIECE en tête du programme : la simulation de la commande part du brut de la phase (barre, tube, sinon cylindre englobant), usinage limité à la face des mors"><input type="checkbox" id="m_wp" data-m="wp"${M.wp!==false?' checked':''}> Brut pour la simulation (WORKPIECE)</label></div>
-      ${ED_XP?'':`<div class="f wide"><small>${ED_BUILD?`${esc(M.name)} : tour X, Z (${xpRight(M)==='none'?'pas de mode expert sur cette machine':'mode expert limité au palpage'}). L’axe C, l’axe Y et les outils tournants demandent le mode expert complet (réglage « Mode expert sur cette machine » ci-dessus).`:`Module ${esc(ED_NAME)} : tour X, Z. L’axe C, l’axe Y et les outils tournants sont dans le module <b>${esc(ED_OTHER)}</b>.`}</small></div>`}<div class="f chk"${ED_XP?'':' hidden'}><label><input type="checkbox" id="m_axc" data-m="axc"${M.axc?' checked':''}> Axe C et outils tournants</label></div>${ED_XP&&M.axc?`<div class="f chk"><label><input type="checkbox" id="m_axy" data-m="axy"${M.axy?' checked':''}> Axe Y</label></div>${mf('msp','N° de la broche principale (axe C)','')}${mf('tsp','N° de la broche outil tournant','')}${mf('tsmax','Vitesse maxi de l’outil tournant','tr/min')}<div class="f chk"><label title="En positionné (perçage à l’axe C, axe Y) : freinage de l’axe C après chaque SPOS, défreinage avant de repositionner la broche et en fin d’opération (retour au tournage). Pas de frein en TRANSMIT / TRACYL."><input type="checkbox" id="m_cfr" data-m="cfr"${M.cfr?' checked':''}> Frein de l’axe C</label></div>${M.cfr?`<div class="f"><label for="m_cfrOn">Freinage</label><input type="text" id="m_cfrOn" data-m="cfrOn" value="${esc(M.cfrOn||'M255')}"></div><div class="f"><label for="m_cfrOff">Défreinage</label><input type="text" id="m_cfrOff" data-m="cfrOff" value="${esc(M.cfrOff||'M254')}"></div>`:''}<div class="f wide"><small>Axe C : la broche principale est positionnée par SPOS[n] ; l’outil tournant tourne par M<i>n</i>=3 S<i>n</i>= ; fraisage en TRANSMIT (face) et TRACYL (cylindre), méplats à l’axe Y. Vérifiez sur votre tour le n° des broches et le sens de l’axe C.</small></div>`:''}`:''}
+      ${ED_XP?'':`<div class="f wide"><small>${ED_BUILD?`${esc(M.name)} : tour X, Z (${xpRight(M)==='none'?'pas de mode expert sur cette machine':'mode expert limité au palpage'}). L’axe C, l’axe Y et les outils tournants demandent le mode expert complet (réglage « Mode expert sur cette machine » ci-dessus).`:`Module ${esc(ED_NAME)} : tour X, Z. L’axe C, l’axe Y et les outils tournants sont dans le module <b>${esc(ED_OTHER)}</b>.`}</small></div>`}<div class="f chk"${ED_XP?'':' hidden'}><label><input type="checkbox" id="m_axc" data-m="axc"${M.axc?' checked':''}> Axe C et outils tournants</label></div>${ED_XP&&M.axc?`<div class="f chk"><label><input type="checkbox" id="m_axy" data-m="axy"${M.axy?' checked':''}> Axe Y</label></div>${mf('msp','N° de la broche principale (axe C)','')}${mf('tsp','N° de la broche outil tournant','')}${mf('tsmax','Vitesse maxi de l’outil tournant','tr/min')}<div class="f chk"><label title="En positionné (perçage à l’axe C, axe Y) : freinage de l’axe C après chaque SPOS, défreinage avant de repositionner la broche et en fin d’opération (retour au tournage). Pas de frein en TRANSMIT / TRACYL."><input type="checkbox" id="m_cfr" data-m="cfr"${M.cfr?' checked':''}> Frein de l’axe C</label></div>${M.cfr?`<div class="f"><label for="m_cfrOn">Freinage</label><input type="text" id="m_cfrOn" data-m="cfrOn" value="${esc(M.cfrOn||'M105')}"></div><div class="f"><label for="m_cfrOff">Défreinage</label><input type="text" id="m_cfrOff" data-m="cfrOff" value="${esc(M.cfrOff||'M106')}"></div>`:''}<div class="f wide"><small>Axe C : la broche principale est positionnée par SPOS[n] ; l’outil tournant tourne par M<i>n</i>=3 S<i>n</i>= ; fraisage en TRANSMIT (face) et TRACYL (cylindre), méplats à l’axe Y. Vérifiez sur votre tour le n° des broches et le sens de l’axe C.</small></div>`:''}`:''}
       ${maz?`<div class="f"><label for="m_tfmt">Appel d’outil (EIA)</label><select id="m_tfmt" data-m="tfmt"><option value="T0101"${M.tfmt!=='T01.01'?' selected':''}>T0101 (outil, correcteur)</option><option value="T01.01"${M.tfmt==='T01.01'?' selected':''}>T01.01</option></select></div>
       <div class="f"><label for="m_mzExt">Programme Mazatrol compilé</label><select id="m_mzExt" data-m="mzExt"><option value="MTN"${M.mzExt!=='MPR'?' selected':''}>.MTN (SmoothAi : QTE, QTN)</option><option value="MPR"${M.mzExt==='MPR'?' selected':''}>.MPR (Matrix / Smooth : INTEGREX)</option></select></div>
       <div class="f"><label for="m_mzMat">Matière Mazatrol (table de la commande)</label><input type="text" id="m_mzMat" data-m="mzMat" maxlength="15" value="${esc(M.mzMat||'')}" placeholder="${esc(MZB.MAT[P.mat]||'')}"></div>
@@ -10669,6 +10682,8 @@ function onField(e,isChange){const el=e.target,P=state.P;
   if(el.dataset.o){const k=el.dataset.o;op[k]=k==='tool'?+el.value:readVal(el);if(isChange&&k!=='name')return refresh({editor:true});return soon();}
   if(el.dataset.row!==undefined&&el.dataset.c){const r=op.p[el.dataset.pk||'rows'][+el.dataset.row],c=el.dataset.c;let v=c==='t'?el.value:readVal(el);if(c==='y'&&v!=='')v=Math.round(v/2*1e5)/1e5;r[c]=v;
     if(isChange&&c==='t'){if(r.t!=='L'&&!r.r)r.r=5;return refresh({editor:true});}return soon();}
+  if(el.dataset.mfn){if(!isChange)return;const L=mfnOf(curMach()),e=L&&L[+el.value];if(!e||el.value==='')return;
+    op.p.code=(String(op.p.code||'').replace(/\s+$/,'')+'\n'+e[0]+' ('+e[1]+')').replace(/^\n+/,'');toast(e[0]+' ajoutée au bloc');return refresh({editor:true});}
   if(el.dataset.k){const k=el.dataset.k;op.p[k]=readVal(el);
     if(isChange&&k==='side'&&(op.type==='ebauche'||op.type==='finition')){const want=op.p.side==='int'?(op.type==='ebauche'?'int_eb':'int_fi'):(op.type==='ebauche'?'ext_eb':'ext_fi'),T=state.tools.find(t=>t.type===want);if(T)op.tool=T.t;
       op.p.rows=op.p.side==='int'?defIntRows(state.P):defExtRows(state.P);toast('Profil par défaut '+(op.p.side==='int'?'intérieur':'extérieur')+' chargé : modifiez-le à l’éditeur');}
@@ -10847,10 +10862,10 @@ function liveC(c,orient,kinds){const M=curMach(),T=c.T,k=TT[T.type]||{};
   const o=T.or==='rad'?'rad':'ax';if(o!==orient)c.warn(`T${T.t} est monté en ${o==='rad'?'radial':'axial'} : cette opération demande un outil ${orient==='rad'?'radial (parallèle à X)':'axial (parallèle à Z)'}.`);
   const S=c.S,Fm=Math.max(1,Math.round(c.F*S));
   return{n:+M.tsp||2,ms:+M.msp||1,S,Fm,Fp:Math.max(1,Math.round(Fm*.4)),r:(+T.d||0)/2,d:+T.d||0,za:c.za,kind:k.kind,pitch:+T.pitch||1,T,ang:+T.ang||118};}
-/* (2.68) frein de l'axe C (DeltaMab 400 : M255 freinage, M254 défreinage ; réglage « Frein de l'axe C » de l'onglet Machine) :
+/* (2.68, codes 2.69) frein de l'axe C (DeltaMab 400 : M105 validation du freinage, M106 dévalidation, liste des fonctions M de la machine ; réglage « Frein de l'axe C » de l'onglet Machine) :
    en positionné (SPOS puis perçage, axe Y), l'axe C est freiné après chaque SPOS, défreiné avant de repositionner la broche et en fin d'opération
    (retour au tournage, opération suivante) ; jamais en TRANSMIT / TRACYL, où la commande pilote l'axe C. */
-const cBrk=()=>{let M;try{M=curMach();}catch(e){return null;}return M&&M.cfr?{on:String(M.cfrOn||'M255').trim()||'M255',off:String(M.cfrOff||'M254').trim()||'M254'}:null;};
+const cBrk=()=>{let M;try{M=curMach();}catch(e){return null;}return M&&M.cfr?{on:String(M.cfrOn||'M105').trim()||'M105',off:String(M.cfrOff||'M106').trim()||'M106'}:null;};
 const polSpos=(L,x,ang)=>{if(x.brk)L.push(x.brk.off+' ; DEFREINAGE AXE C');L.push(`SPOS[${x.ms}]=${fmt(a360(ang))}`);if(x.brk)L.push(x.brk.on+' ; FREINAGE AXE C');};
 const polBegin=(L,x,title,ang,plane)=>{L.push('; '+title);x.brk=plane?cBrk():null;L.push(`SPOS[${x.ms}]=${fmt(a360(ang))}`);if(x.brk)L.push(x.brk.on+' ; FREINAGE AXE C');if(x.kind!=='ltap')L.push(`M${x.n}=3 S${x.n}=${x.S}`);L.push((plane?plane+' ':'')+'G94');};
 const polEnd=(L,x,y)=>{if(x.kind!=='ltap')L.push(`M${x.n}=5`);if(y)L.push('G0 Y0');if(x.brk){L.push(x.brk.off+' ; DEFREINAGE AXE C');x.brk=null;}L.push('G18 G95');};
