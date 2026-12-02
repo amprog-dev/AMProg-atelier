@@ -7,6 +7,18 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.68 - 02/12/2026 - Frein de l'axe C (DeltaMab 400)
+---------------------------------------------------
+- Tournage, DeltaMab 400 : en positionné (perçage à l'axe C, poches,
+  méplats et gravure à l'axe Y), l'axe C est freiné après chaque
+  positionnement de la broche (M255) et défreiné avant de la repositionner
+  et en fin d'opération (M254), donc avant de reprendre le tournage ou de
+  passer à une autre entité. Pas de frein en TRANSMIT ni en TRACYL.
+- Onglet Machine : case « Frein de l'axe C » et codes de freinage et de
+  défreinage réglables (M255 et M254 par défaut, à confirmer sur la
+  machine).
+
+
 2.67 - 02/12/2026 - Mise à jour de la version atelier opérationnelle
 -------------------------------------------------------------------
 - La version atelier vérifie maintenant les nouvelles versions sur le
