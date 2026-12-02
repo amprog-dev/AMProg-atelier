@@ -1,10 +1,10 @@
 {
- "version": "2.71",
+ "version": "2.72",
  "date": "02/12/2026",
  "files": [
   {
    "path": "AMProg_atelier.html",
-   "size": 393226
+   "size": 393793
   },
   {
    "path": "modules/AMProg_Fraisage_5axes_atelier.html",
@@ -32,7 +32,7 @@
   },
   {
    "path": "AMProg_Nouveautes.txt",
-   "size": 17199
+   "size": 17465
   }
  ]
 }

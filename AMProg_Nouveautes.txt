@@ -7,6 +7,13 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.72 - 02/12/2026 - Logo : rappel du tournage
+---------------------------------------------
+- Page d'accueil : sous le nom AMProg, un profil de pièce tournée (arbre
+  étagé sur son trait d'axe) rappelle le tournage à côté de l'hélice du
+  fraisage.
+
+
 2.71 - 02/12/2026 - Nouveau logo
 --------------------------------
 - Page d'accueil : nouveau logo. Le nom s'écrit comme une ligne de
