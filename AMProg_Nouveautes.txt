@@ -7,6 +7,15 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.73 - 02/12/2026 - Rotation de l'axe C dans la simulation
+---------------------------------------------------------
+- Tournage, axe C : en vue 3D (simulation générale et aperçu de
+  l'opération), c'est maintenant la pièce et le mandrin qui tournent avec
+  l'axe C ; l'outil reste dans son plan, comme sur la machine. Entre deux
+  trous, deux angles ou deux méplats, la pièce tourne jusqu'à la position
+  suivante au lieu de faire sauter l'outil de l'autre côté.
+
+
 2.72 - 02/12/2026 - Logo : rappel du tournage
 ---------------------------------------------
 - Page d'accueil : sous le nom AMProg, un profil de pièce tournée (arbre
