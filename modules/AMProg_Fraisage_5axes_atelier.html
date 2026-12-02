@@ -8618,7 +8618,7 @@ table.t tr.plon td{background:var(--acc-soft)}
 
 </script>
 <script>
-const CORE_VER='2.73';
+const CORE_VER='2.74';
 const ATELIER_FILE='AMProg_Fraisage_5axes_atelier.html',ATELIER_BUILD='02/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='fraisage',ED_NAME='AMProg Fraisage',ED_OTHER='AMProg Fraisage 3 axes',CTRL_OFF=[];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
@@ -9790,8 +9790,8 @@ function exampleProject(){
 /* réglages par défaut de chaque commande (machine ajoutée, champs manquants d'une machine enregistrée) ; aussi l'ancienne liste
    par défaut, reprise par position pour les projets d'avant les listes libres (machV < 2) */
 const MACH_STD=()=>[
-  {name:'DMG 65V',ctrl:'sinumerik',maxS:8000,rapid:24000,xMax:600,yMax:400,zMax:450,tcall:'num',c832:true,tol:.01,tolR:.05,parkY:'',share:''},
-  {name:'DMG 85VL',ctrl:'sinumerik',maxS:12000,rapid:30000,xMax:800,yMax:500,zMax:500,tcall:'num',c832:true,tol:.01,tolR:.05,parkY:'',share:''},
+  {name:'DMG 65V',ctrl:'sinumerik',maxS:8000,rapid:24000,xMax:600,yMax:400,zMax:450,tcall:'tdm6',tcv:1,c832:true,tol:.01,tolR:.05,parkY:'',share:''},
+  {name:'DMG 85VL',ctrl:'sinumerik',maxS:12000,rapid:30000,xMax:800,yMax:500,zMax:500,tcall:'tdm6',tcv:1,c832:true,tol:.01,tolR:.05,parkY:'',share:''},
   {name:'Haas Mini Mill',ctrl:'haas',maxS:6000,rapid:15000,xMax:406,yMax:305,zMax:254,tcall:'num',c832:false,tol:.01,tolR:.05,parkY:'',share:''},
   {name:'Fanuc',ctrl:'fanuc',maxS:10000,rapid:30000,xMax:700,yMax:400,zMax:450,tcall:'num',c832:false,tol:.01,tolR:.05,parkY:'',share:''},
   {name:'Heidenhain',ctrl:'heidenhain',tnc:'640',maxS:12000,rapid:30000,xMax:800,yMax:500,zMax:500,tcall:'num',c832:true,tol:.01,tolR:.05,parkY:'',share:''}];
@@ -9825,7 +9825,7 @@ function ensurePhases(o){
   if(!Array.isArray(o.phases)||!o.phases.length)o.phases=[{id:uid(),name:'Phase 10',P:o.P||baseP(),ops:o.ops||[]}];
   const legacyHaas=!o.machines&&o.app!=='amprog-fraisage';
   /* machines : liste libre (machV 2) ; ancien projet = 5 machines par position ; sans machines = parc du navigateur ou liste d'origine */
-  const md=MACH_STD(),OLDN=['CN 1','CN 2'],byCtrl=m=>({...(md.find(d=>d.ctrl===m.ctrl)||md[0]),...m});
+  const md=MACH_STD(),OLDN=['CN 1','CN 2'],byCtrl=m=>({...(md.find(d=>d.ctrl===m.ctrl)||md[0]),...m,...(!m.tcv&&m.ctrl==='sinumerik'&&m.tcall!=='nom'?{tcall:'tdm6',tcv:1}:{})});
   if(o.machV>=2&&Array.isArray(o.machines)&&o.machines.length)o.machines=o.machines.map(byCtrl);
   else if(Array.isArray(o.machines)&&o.machines.length)o.machines=md.map((d,i)=>{const m={...d,...(o.machines[i]||{})};if(i<2&&m.name===OLDN[i])m.name=d.name;return m;}); /* anciens noms par défaut CN 1 / CN 2 → DMG 65V / DMG 85VL */
   else o.machines=(parcLoad('amfr',MACH_DEF(),MACH_DROP)||MACH_DEF()).map(byCtrl);
@@ -9965,7 +9965,7 @@ function freeFromISO(iso,ctrl,S){const syn=FREE_SYN[ctrl]||'iso';if(syn==='iso')
   const comp=g.includes(41)?'G41':g.includes(42)?'G42':g.includes(40)?'G40':null;
   if(syn==='sie'){const C=p.com?`; ${p.com}`:'';
     if(g.includes(53)){if(!mv)return null;out.push(`G0 SUPA ${['X','Y','Z'].filter(has).map(k=>k+fNum(w[k])).join(' ')}${g.includes(49)?' D0':''}`+(C?' '+C:''));return out;}
-    if(p.ms.includes(6)){if(!has('T'))return null;out.push(`T${w.T}`,'M6','D1');if(C)out.push(C);return out;}
+    if(p.ms.includes(6)){if(!has('T'))return null;let tm='';try{tm=curMach().tcall;}catch(e){}if(tm==='tdm6')out.push(`T${w.T} D1 M6`);else out.push(`T${w.T}`,'M6','D1');if(C)out.push(C);return out;}
     const parts=[];g.forEach(n=>{if(n===4)parts.push('G4');else if(n===21)parts.push('G71');else if(n===20)parts.push('G70');else if(n!==43&&n!==49&&n!==80)parts.push('G'+n);});
     ['X','Y','Z','I','J'].forEach(k=>{if(has(k))parts.push(k+fNum(w[k]));});
     if(has('R')){if(mot===2||mot===3||S.mot===2||S.mot===3)parts.push('CR='+fNum(w.R));else return null;}
@@ -10456,7 +10456,7 @@ function sinuPost(src,ranges){
     else if(m=l.match(/^\((EBAUCHE|FINITION) T\d+\)$/)){part=m[1];W('; '+l.slice(1,-1));}
     else if(/^\(.*\)$/.test(l)){W('; '+l.slice(1,-1).replace('METTRE SON NUMERO DANS OP DE DEPART','OP_DEPART = NUMERO DE L OP'));}
     else if(m=l.match(/^T(\d+) M06(?: \((.*)\))?$/)){T=+m[1];const nm=(m[2]||'').replace(/"/g,'');
-      if(M.tcall==='nom')W(`T="${nm||'T'+T}"`);else W(`T${T}`+(nm?' ; '+nm:''));W('M6');W('D1');}
+      if(M.tcall==='tdm6')W(`T${T} D1 M6`+(nm?' ; '+nm:''));else{if(M.tcall==='nom')W(`T="${nm||'T'+T}"`);else W(`T${T}`+(nm?' ; '+nm:''));W('M6');W('D1');}}
     else if(m=l.match(/^G00 G90 (G5\d) (X\S+ Y\S+) S(\d+) (M0[34])$/)){S=+m[3];const op=state.ops[opi],d=op&&OPS[op.type],mill=d&&d.group==='Fraisage';
       if(M.c832!==false&&mill){const mode=part==='EBAUCHE'?'_ROUGH':part==='FINITION'?'_FINISH':'_SEMIFIN';W(`CYCLE832(${F3(mode==='_ROUGH'?+M.tolR||.05:+M.tol||.01)},${mode},1)`);c832=true;}
       else if(!mill)c832off();
@@ -11105,7 +11105,7 @@ function renderMach(){const ed=$('#machEd'),P=state.P,{f,s}=progFields(P);
       return`<div class="schemarow">${machPhotoBox(M)}<div class="fields sub"><div class="f"><label for="m_name">Nom de la machine</label><input type="text" id="m_name" data-m="name" value="${esc(M.name)}"></div>
       <div class="f"><label for="m_ctrl">Commande numérique</label><select id="m_ctrl" data-m="ctrl">${Object.entries(CTRLS).filter(([a])=>!CTRL_OFF.includes(a)||M.ctrl===a).map(([a,b])=>`<option value="${a}"${M.ctrl===a?' selected':''}>${b}</option>`).join('')}</select></div>
       ${mf('maxS','Vitesse broche maxi','tr/min')}${mf('rapid','Vitesse rapide (temps estimé)','mm/min')}${mf('xMax','Course X','mm')}${mf('yMax','Course Y','mm')}${mf('zMax','Course Z','mm')}${xpMachField(M)}</div></div>
-      ${sie?`<div class="f"><label for="m_tcall">Appel d’outil</label><select id="m_tcall" data-m="tcall"><option value="num"${M.tcall!=='nom'?' selected':''}>Par numéro : T1 · M6 · D1</option><option value="nom"${M.tcall==='nom'?' selected':''}>Par nom : T="NOM" · M6 · D1</option></select></div>
+      ${sie?`<div class="f"><label for="m_tcall">Appel d’outil</label><select id="m_tcall" data-m="tcall"><option value="tdm6"${M.tcall!=='nom'&&M.tcall!=='num'?' selected':''}>T1 D1 M6</option><option value="num"${M.tcall==='num'?' selected':''}>Par numéro : T1 · M6 · D1</option><option value="nom"${M.tcall==='nom'?' selected':''}>Par nom : T="NOM" · M6 · D1</option></select></div>
       <div class="f chk"><label><input type="checkbox" id="m_c832" data-m="c832"${M.c832!==false?' checked':''}> CYCLE832 (usinage grande vitesse)</label></div>
       <div class="f chk"><label title="WORKPIECE en tête du programme : la simulation de la commande part du brut de la phase (bloc, cylindre, sinon boîte englobante)"><input type="checkbox" id="m_wp" data-m="wp"${M.wp!==false?' checked':''}> Brut pour la simulation (WORKPIECE)</label></div>
       ${M.c832!==false?mf('tolR','Tolérance ébauche (_ROUGH)','mm')+mf('tol','Tolérance finition (_FINISH)','mm'):''}
@@ -13659,11 +13659,11 @@ const ISO_UP=['a','b','c','cd','d','e','ef','f','fg','g','h']; /* lettres donné
 const ISO_LET=['a','b','c','cd','d','e','ef','f','fg','g','h','js','j','k','m','n','p','r','s','t','u','v','x','y','z','za','zb','zc'];
 const ISO_GR=['01','0','1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18'];
 /* classe « H7 », « g6 », « js11 », « ZA8 » → {L (lettre minuscule), hole, g (degré '01' … '18')} */
-function isoParse(cls){const m=String(cls||'').trim().match(/^([A-Za-z]{1,2})\s*(01|0|1[0-8]|[1-9])$/);if(!m)return null;const L=m[1];
+function isoClsParse(cls){const m=String(cls||'').trim().match(/^([A-Za-z]{1,2})\s*(01|0|1[0-8]|[1-9])$/);if(!m)return null;const L=m[1];
   const lo=L.toLowerCase();if(!ISO_LET.includes(lo))return null;const hole=L===L.toUpperCase(),low=L===lo;if(!hole&&!low)return null;return{L:lo,hole,g:m[2],txt:(hole?lo.toUpperCase():lo)+m[2]};}
 function isoRange(D){D=+D;if(!(D>0)||D>500)return-1;for(let i=0;i<ISO_R.length;i++)if(D<=ISO_R[i])return i;return-1;}
 /* écarts en µm (es, ei) d'un arbre, ou (ES, EI) d'un alésage */
-function iso286um(D,cls){const c=isoParse(cls);if(!c)return{err:`Classe « ${cls} » inconnue : une lettre (a … zc pour un arbre, A … ZC pour un alésage) et un degré IT (01, 0, 1 … 18).`};
+function iso286um(D,cls){const c=isoClsParse(cls);if(!c)return{err:`Classe « ${cls} » inconnue : une lettre (a … zc pour un arbre, A … ZC pour un alésage) et un degré IT (01, 0, 1 … 18).`};
   const i=isoRange(D);if(i<0)return{err:`Tolérances ISO 286 calculées pour les tailles de 0 à 500 mm (Ø${D}).`};
   const mi=ISO_MAIN[i],it=ISO_IT[c.g][mi],n=c.g==='01'?-1:c.g==='0'?0:+c.g,L=c.L,nd=()=>({err:`${c.txt} n’est pas défini par la norme pour la taille ${D} mm.`});
   if(n>13&&D<=1)return nd();
@@ -13687,7 +13687,7 @@ function iso286(D,cls,at){const r=iso286um(D,cls);if(r.err)return r;const D0=+D,
 /* ajustement alésage / arbre : jeu maxi et mini (négatif = serrage) en mm */
 function isoFit(D,hc,sc){const h=iso286(D,hc),s=iso286(D,sc);if(h.err||s.err)return{err:h.err||s.err};
   const jmax=+(h.max-s.min).toFixed(4),jmin=+(h.min-s.max).toFixed(4);return{h,s,jmax,jmin,type:jmin>=0?'jeu':jmax<=0?'serrage':'incertain'};}
-if(typeof module!=='undefined')module.exports={iso286,iso286um,isoFit,isoParse,ISO_LET,ISO_GR};
+if(typeof module!=='undefined')module.exports={iso286,iso286um,isoFit,isoParse:isoClsParse,isoClsParse,ISO_LET,ISO_GR};
 /* ============ Cotes tolérancées (noyau 2.41) ============
    Bouton « ± » à côté des champs en mm de l'éditeur d'opération (et des cotes des profils) : cote nominale, classe ISO 286
    (alésage A … ZC ou arbre a … zc, degré IT01 … IT18, core/iso286.js) ou écarts libres, cote programmée (moyenne par défaut,

@@ -7,6 +7,19 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.74 - 02/12/2026 - Appel d'outil Sinumerik
+-------------------------------------------
+- Tournage, DeltaMab 400 : l'outil est appelé avec son correcteur D1,
+  comme sur la machine : T1 D1 M6, T2 D1 M6, T599 D1 M6. Onglet Machine :
+  choix « T1 D1 M6 » de l'appel d'outil et réglage « Correcteur D »
+  (1 par défaut ; vide = correcteur de l'outil, T2 D2 comme en NUM 1060).
+- Fraisage Sinumerik (DMG 65V / 85VL) : même appel d'outil T1 D1 M6
+  sur une ligne par défaut ; T1 · M6 · D1 et l'appel par nom restent
+  au choix dans l'onglet Machine.
+- Fraisage : les blocs CN libres se convertissent de nouveau d'une
+  commande à l'autre (ils restaient en « A ADAPTER » depuis la 2.41).
+
+
 2.73 - 02/12/2026 - Rotation de l'axe C dans la simulation
 ---------------------------------------------------------
 - Tournage, axe C : en vue 3D (simulation générale et aperçu de

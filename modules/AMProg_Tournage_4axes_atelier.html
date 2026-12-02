@@ -8567,7 +8567,7 @@ td.calc small{display:block;font:11px var(--mono);color:var(--muted);white-space
 
 </script>
 <script>
-const CORE_VER='2.73';
+const CORE_VER='2.74';
 const ATELIER_FILE='AMProg_Tournage_4axes_atelier.html',ATELIER_BUILD='02/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='tournage',ED_NAME='AMProg Tournage',ED_OTHER='AMProg Tournage 2 axes',CTRL_OFF=["fanuc", "mazak"];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
@@ -9623,9 +9623,9 @@ const PINFO=new WeakMap();
 
 /* ============ Machines : la commande de la phase fixe le code écrit (NUM 1060 T ou Siemens Sinumerik One) ============ */
 /* réglages par défaut de chaque commande (machine ajoutée, champs manquants) ; aussi l'ancienne liste par défaut, reprise par position (machV < 2) */
-const MACH_STD=()=>[{name:'Tour NUM 1060 T',ctrl:'num'},{name:'Tour Sinumerik One',ctrl:'sinumerik',wcs:'G54',tcx:0,tcz:0,tcall:'td',share:'',axc:true,axy:true,tsp:2,msp:1,tsmax:6000},{name:'Tour Fanuc 0i-TF',ctrl:'fanuc',share:''},{name:'Tour Mazak QTN (SmoothG)',ctrl:'mazak',share:'',tfmt:'T0101'}];
+const MACH_STD=()=>[{name:'Tour NUM 1060 T',ctrl:'num'},{name:'Tour Sinumerik One',ctrl:'sinumerik',wcs:'G54',tcx:0,tcz:0,tcall:'td',dcor:'1',share:'',axc:true,axy:true,tsp:2,msp:1,tsmax:6000},{name:'Tour Fanuc 0i-TF',ctrl:'fanuc',share:''},{name:'Tour Mazak QTN (SmoothG)',ctrl:'mazak',share:'',tfmt:'T0101'}];
 /* parc par défaut (noyau 2.32) : tours de l'atelier et droit du mode expert (core/xp.js) */
-const MACH_DEF=()=>{const S=MACH_STD();return[{...S[0],name:'Tour T400/T500',xp:'none'},{...S[1],name:'DeltaMab 400',xp:'full',cfr:true,mfn:'deltamab'}];};
+const MACH_DEF=()=>{const S=MACH_STD();return[{...S[0],name:'Tour T400/T500',xp:'none'},{...S[1],name:'DeltaMab 400',xp:'full',cfr:true,mfn:'deltamab',tcall:'tdm6',tcv:1}];};
 const MACH_DROP=['Tour NUM 1060 T','Tour Sinumerik One','Tour Fanuc 0i-TF','Tour Mazak QTN (SmoothG)']; /* machines par défaut d'avant 2.32 retirées du parc du navigateur */
 const CTRLS={num:'NUM 1060 T',sinumerik:'Siemens Sinumerik One',fanuc:'Fanuc 0i-TF',mazak:'Mazak Mazatrol SmoothG (EIA)'};
 /* commandes à codes G « Fanuc système A » : Fanuc, Mazak en EIA/ISO */
@@ -9634,6 +9634,8 @@ const oNum4=P=>`O${String(Math.max(0,Math.round(+(P||state.P).num||0))).padStart
 const machOf=P=>state.machines[+(P||state.P).mach||0]||state.machines[0];
 const curMach=()=>machOf(state.P);
 const CTRL=()=>{try{return curMach().ctrl||'num';}catch(e){return'num';}};
+/* (2.74) correcteur d'un outil : sur Sinumerik, numéro fixe de l'onglet Machine (D1 par défaut : T1 D1, T2 D1…) ; vide ou NUM : correcteur de l'outil (T2 D2) */
+const dcOf=t=>{let M=null;try{M=curMach();}catch(e){}const f=M&&M.ctrl==='sinumerik'?String(M.dcor==null?'1':M.dcor).trim():'';return /^\d+$/.test(f)?+f:(t.dc||t.t);};
 function progName(P){P=P||state.P;let b=up(P.name).replace(/[^A-Z0-9_]+/g,'_').replace(/^_+|_+$/g,'').slice(0,16);if(!/^[A-Z]{2}/.test(b))b='PR_'+b;
   return(b+'_'+Math.max(0,Math.round(+P.num||0))).replace(/_+/g,'_').slice(0,24);}
 /* nom affiché du programme et nom de fichier */
@@ -9676,7 +9678,9 @@ function ensurePhases(o){
   if(!Array.isArray(o.phases)||!o.phases.length)o.phases=[{id:uid(),name:'Phase 10',P:o.P||baseP(),ops:o.ops||[]}];
   o.phases.forEach((ph,i)=>{ph.id=ph.id||uid();ph.name=ph.name||`Phase ${(i+1)*10}`;ph.P={...baseP(),...(ph.P||{})};ph.ops=(ph.ops||[]).filter(x=>OPS[x.type]).map(x=>({...x,id:x.id||uid()}));});
   /* machines : liste libre (machV 2) ; ancien projet = 3 machines par position ; sans machines = parc du navigateur ou liste d'origine */
-  const md=MACH_STD(),byCtrl=m=>{const o={...(md.find(d=>d.ctrl===m.ctrl)||md[0]),...(m.cfr===undefined&&/delta\s*mab/i.test(m.name||'')?{cfr:true}:{}),...(m.mfn===undefined&&/delta\s*mab/i.test(m.name||'')?{mfn:'deltamab'}:{}),...m};
+  const md=MACH_STD(),byCtrl=m=>{const o={...(md.find(d=>d.ctrl===m.ctrl)||md[0]),...(m.cfr===undefined&&/delta\s*mab/i.test(m.name||'')?{cfr:true}:{}),...(m.mfn===undefined&&/delta\s*mab/i.test(m.name||'')?{mfn:'deltamab'}:{}),...m,
+    /* (2.74) DeltaMab 400 : appel « T1 D1 M6 » (une fois, pour une machine enregistrée avant 2.74) */
+    ...(!m.tcv&&/delta\s*mab/i.test(m.name||'')?{tcall:'tdm6',tcv:1}:{})};
     /* (2.68) frein de l'axe C : DeltaMab 400 enregistrée avant 2.68 ; (2.69) codes provisoires M255 / M254 de la 2.68 remplacés par M105 / M106 */
     if(o.cfrOn==='M255')delete o.cfrOn;if(o.cfrOff==='M254')delete o.cfrOff;return o;};
   if(o.machV>=2&&Array.isArray(o.machines)&&o.machines.length)o.machines=o.machines.map(byCtrl);
@@ -9731,7 +9735,7 @@ function generate(){orgSync();
   out.push(`(${up(P.name)} - ${up(curPhase().name)})`,`(GENERE LE ${date} - PROGRAMMEUR NUM 1060 T)`,`(MATIERE ${up(MATS[P.mat])} - ${stockLabel(P,true)})`,
     `(ORIGINE X0 AXE BROCHE - ${orgCode(P)} - ${holdOf(P)==='int'?`MORS INTERIEURS D${fmt(P.dser)} L${fmt(P.lser)}`:holdOf(P)==='aucun'?'SANS MORS':holdOf(P)==='step'?`PORTE-PIECE ${up(P.ppName||'STEP')} SORTIE ${fmt(P.out)}`:holdOf(P)==='bbd'?`MANDRIN SMW BB-D 210 MORS ETAGE ${+P.bbEt||1} ${P.bbSer==='int'?'INT D'+fmt(P.dser):'EXT SORTIE '+fmt(r3(stockBox(P).z1-jawZ(P)))}`:'SORTIE DE MORS '+fmt(P.out)})`);
   const used=[];state.ops.forEach(o=>{if(o.on!==false&&!OPS[o.type].noTool){const t=toolOf(o);if(t&&!used.includes(t))used.push(t);}});
-  used.forEach(t=>{const k=TT[t.type].kind;out.push(`(T${t.t} D${t.dc||t.t} ${up(t.name)})`);});
+  used.forEach(t=>{const k=TT[t.type].kind;out.push(`(T${t.t} D${dcOf(t)} ${up(t.name)})`);});
   /* départ à une opération : liste des op en en-tête, variable L1 (NUM) / OP_DEPART (Sinumerik), saut G79 vers l'étiquette N9xxxx de l'op */
   const J=P.opjump!==false,JL=state.ops.map((o,i)=>({o,i})).filter(({o})=>o.on!==false);
   if(J&&JL.length>1){out.push('(LISTE DES OPERATIONS)');JL.forEach(({o,i})=>{const t=OPS[o.type].noTool?null:toolOf(o);out.push(`( OP${i+1} : ${up(opLabel(o))}${t?' - T'+t.t:''})`);});
@@ -9762,11 +9766,11 @@ function generate(){orgSync();
       postN:()=>postN,postUse:n=>{postN=Math.ceil(n/100)*100+100;}};
     let g=null;try{g=def.gen(passP(op),c);}catch(e){W('Erreur de calcul : '+e.message,i);console.error(e);}
     if(g&&g.raw){if(!g.raw.length){out.length=s0;sim.length=m0;JM.delete(i+1);return;}
-      if(prevT!==T.t||JI.length){both(tcLine,`T${T.t} D${T.dc||T.t} M6 (${up(T.name)})`);prevT=T.t;}
+      if(prevT!==T.t||JI.length){both(tcLine,`T${T.t} D${dcOf(T)} M6 (${up(T.name)})`);prevT=T.t;}
       sim.push('\u0002POL '+POL.length);POL.push({op:i,T:T.t,v:def.polar,segs:g.segs||[],rot:g.rot||null});g.raw.forEach(l=>{sim.push('\u0001'+l);out.push('\u0001'+l);});
       endRet();ranges[op.id]=[s0,out.length-1];sranges[op.id]=[m0,sim.length-1];return;}
     if(!g||!g.body.length){out.length=s0;sim.length=m0;JM.delete(i+1);return;}
-    if(prevT!==T.t||JI.length){both(tcLine,`T${T.t} D${T.dc||T.t} M6 (${up(T.name)})`);prevT=T.t;}
+    if(prevT!==T.t||JI.length){both(tcLine,`T${T.t} D${dcOf(T)} M6 (${up(T.name)})`);prevT=T.t;}
     both((sf.css?`G96 S${sf.S}`:`G97 S${sf.S}`)+' '+(P.rot||'M3')+(P.gamme?' '+P.gamme:''));
     both('G0 '+XZ(g.start[0],g.start[1])+(P.cool==='M8'?' M8':''));
     out.push(...g.body);sim.push(...(g.sim||g.body));
@@ -9838,7 +9842,7 @@ function sinuTurnPost(src,ranges){
       if(supaApp){W(`G0 G40 SUPA Z${tz} D0${m[1]||''}`);W(`G0 SUPA X${tx} D0`);}else{W(`G0 G40 SUPA X${tx} D0${m[1]||''}`);W(`G0 SUPA Z${tz} D0`);}
       supaApp=false;X=+M.tcx||0;Z=+M.tcz||0;}
     else if(m=l.match(/^T(\d+) D(\d+) M6(?: \((.*)\))?$/)){const nm=(m[3]||'').replace(/"/g,'');
-      if(M.tcall==='nom'){W(`T="${nm||'T'+m[1]}"`);W(`D${m[2]}`);}else if(M.tcall==='m6'){W(`T${m[1]} M6`+(nm?' ; '+nm:''));W(`D${m[2]}`);}else W(`T${m[1]} D${m[2]}`+(nm?' ; '+nm:''));}
+      if(M.tcall==='nom'){W(`T="${nm||'T'+m[1]}"`);W(`D${m[2]}`);}else if(M.tcall==='m6'){W(`T${m[1]} M6`+(nm?' ; '+nm:''));W(`D${m[2]}`);}else if(M.tcall==='tdm6')W(`T${m[1]} D${m[2]} M6`+(nm?' ; '+nm:''));else W(`T${m[1]} D${m[2]}`+(nm?' ; '+nm:''));}
     else if(/^G33 /.test(l)){const w=words(l),Xs=X,Zs=Z,Xth=w.X,zf=w.Z,K=w.K,Pd=w.P||0,Sn=Math.max(1,Math.round(w.S||1)),Q=w.Q||0,eb=w.EB||0,nf=Math.max(1,Math.round(w.F||1)),sg=Xs>Xth?-1:1;
       const dep=[];for(let k=1;k<=Sn;k++)dep.push((Pd-Q)*Math.sqrt(k/Sn));if(Q>0)dep.push(Pd);
       W(`; FILETAGE : ${dep.length} PASSES${eb>0?' - PENETRATION '+F3(eb)+' DEG':''}${nf>1?' - '+nf+' FILETS':''}`);
@@ -10572,7 +10576,8 @@ function renderMach(){const ed=$('#machEd'),P=state.P,{f,s}=progFields(P);
       ${f('maxS',sie?'Vitesse broche maxi (LIMS)':fan?'Vitesse broche maxi (G50 S)':'Vitesse broche maxi (G92 S)','tr/min')}
       ${s('rot','Sens de rotation',[['M3','M3 (sens horaire)'],['M4','M4 (sens trigonométrique)']])}${s('gamme','Gamme de broche',[['','Sans'],['M40','M40'],['M41','M41'],['M42','M42'],['M43','M43']])}${xpMachField(M)}</div></div>
       ${sie?`<div class="f"><label for="m_wcs">Décalage d’origine</label><select id="m_wcs" data-m="wcs">${['G54','G55','G56','G57'].map(g=>`<option${(M.wcs||'G54')===g?' selected':''}>${g}</option>`).join('')}</select></div>
-      <div class="f"><label for="m_tcall">Appel d’outil</label><select id="m_tcall" data-m="tcall"><option value="td"${!M.tcall||M.tcall==='td'?' selected':''}>Tourelle : T1 D1</option><option value="m6"${M.tcall==='m6'?' selected':''}>T1 M6 puis D1</option><option value="nom"${M.tcall==='nom'?' selected':''}>Par nom : T="NOM" puis D1</option></select></div>
+      <div class="f"><label for="m_tcall">Appel d’outil</label><select id="m_tcall" data-m="tcall"><option value="td"${!M.tcall||M.tcall==='td'?' selected':''}>Tourelle : T1 D1</option><option value="tdm6"${M.tcall==='tdm6'?' selected':''}>T1 D1 M6</option><option value="m6"${M.tcall==='m6'?' selected':''}>T1 M6 puis D1</option><option value="nom"${M.tcall==='nom'?' selected':''}>Par nom : T="NOM" puis D1</option></select></div>
+      <div class="f"><label for="m_dcor" title="numéro de correcteur écrit à chaque appel d’outil ; vide = correcteur de l’outil (onglet Outils, T2 D2 comme en NUM 1060)">Correcteur D</label><input id="m_dcor" data-m="dcor" value="${esc(M.dcor==null?'1':M.dcor)}" placeholder="de l’outil" style="max-width:90px"></div>
       <div class="f chk"><label title="WORKPIECE en tête du programme : la simulation de la commande part du brut de la phase (barre, tube, sinon cylindre englobant), usinage limité à la face des mors"><input type="checkbox" id="m_wp" data-m="wp"${M.wp!==false?' checked':''}> Brut pour la simulation (WORKPIECE)</label></div>
       ${ED_XP?'':`<div class="f wide"><small>${ED_BUILD?`${esc(M.name)} : tour X, Z (${xpRight(M)==='none'?'pas de mode expert sur cette machine':'mode expert limité au palpage'}). L’axe C, l’axe Y et les outils tournants demandent le mode expert complet (réglage « Mode expert sur cette machine » ci-dessus).`:`Module ${esc(ED_NAME)} : tour X, Z. L’axe C, l’axe Y et les outils tournants sont dans le module <b>${esc(ED_OTHER)}</b>.`}</small></div>`}<div class="f chk"${ED_XP?'':' hidden'}><label><input type="checkbox" id="m_axc" data-m="axc"${M.axc?' checked':''}> Axe C et outils tournants</label></div>${ED_XP&&M.axc?`<div class="f chk"><label><input type="checkbox" id="m_axy" data-m="axy"${M.axy?' checked':''}> Axe Y</label></div>${mf('msp','N° de la broche principale (axe C)','')}${mf('tsp','N° de la broche outil tournant','')}${mf('tsmax','Vitesse maxi de l’outil tournant','tr/min')}<div class="f chk"><label title="En positionné (perçage à l’axe C, axe Y) : freinage de l’axe C après chaque SPOS, défreinage avant de repositionner la broche et en fin d’opération (retour au tournage). Pas de frein en TRANSMIT / TRACYL."><input type="checkbox" id="m_cfr" data-m="cfr"${M.cfr?' checked':''}> Frein de l’axe C</label></div>${M.cfr?`<div class="f"><label for="m_cfrOn">Freinage</label><input type="text" id="m_cfrOn" data-m="cfrOn" value="${esc(M.cfrOn||'M105')}"></div><div class="f"><label for="m_cfrOff">Défreinage</label><input type="text" id="m_cfrOff" data-m="cfrOff" value="${esc(M.cfrOff||'M106')}"></div>`:''}<div class="f wide"><small>Axe C : la broche principale est positionnée par SPOS[n] ; l’outil tournant tourne par M<i>n</i>=3 S<i>n</i>= ; fraisage en TRANSMIT (face) et TRACYL (cylindre), méplats à l’axe Y. Vérifiez sur votre tour le n° des broches et le sens de l’axe C.</small></div>`:''}`:''}
       ${maz?`<div class="f"><label for="m_tfmt">Appel d’outil (EIA)</label><select id="m_tfmt" data-m="tfmt"><option value="T0101"${M.tfmt!=='T01.01'?' selected':''}>T0101 (outil, correcteur)</option><option value="T01.01"${M.tfmt==='T01.01'?' selected':''}>T01.01</option></select></div>
@@ -10601,7 +10606,7 @@ function renderTools(){const ed=$('#toolsEd'),P=state.P,Ds=2*stockR(P);if(typeof
     const Sx=kd==='turn'||kd==='groove'?`G96 S${Math.round(t.vc)}<small>≈ ${rpmAt(t.vc,Ds,P.maxS)} tr/min au Ø${num(Ds)}</small>`:kd==='thread'?`G97<small>selon Ø du filet</small>`:LIVE(kd)?`S${sf.S}<small>outil tournant${kd==='ltap'?'':' · F'+Math.round(sf.F*sf.S)+' mm/min'}</small>`:`G97 S${sf.S}`;
     return`<tr>
     <td><input id="t_${i}_t" type="number" data-tool="${i}" data-f="t" value="${esc(t.t)}" style="min-width:44px"></td>
-    <td><input id="t_${i}_dc" type="number" data-tool="${i}" data-f="dc" value="${esc(t.dc||t.t)}" style="min-width:44px"></td>
+    <td><input id="t_${i}_dc" type="number" data-tool="${i}" data-f="dc" value="${esc(dcOf(t))}" style="min-width:44px"${dcOf(t)!==(t.dc||t.t)?' disabled title="Correcteur fixé par la machine (onglet Machine, « Correcteur D »)"':''}></td>
     <td><input id="t_${i}_name" type="text" data-tool="${i}" data-f="name" value="${esc(t.name)}" style="min-width:190px"></td>
     <td><select id="t_${i}_type" data-tool="${i}" data-f="type" style="min-width:200px">${Object.entries(TT).filter(([a,b])=>ED_XP||!b.live||t.type===a).map(([a,b])=>`<option value="${a}"${t.type===a?' selected':''}>${b.label}</option>`).join('')}</select></td>
     <td>${omatCell(t,i,P.mat)}</td>
@@ -10625,7 +10630,7 @@ function renderOp(){const ed=$('#editor'),sel=state.sel;
     <div class="acts"><button type="button" data-act="up"${i===0?' disabled':''}>↑ Monter</button><button type="button" data-act="down"${i===state.ops.length-1?' disabled':''}>↓ Descendre</button><button type="button" data-act="dup">Dupliquer</button><button type="button" data-act="del" class="danger">Supprimer</button>${edToolsHTML()}</div></div>
     ${hintHTML(d)}<div class="fields">
     <div class="f"><label for="op_name">Nom (commentaire)</label><input type="text" id="op_name" data-o="name" value="${esc(op.name)}" placeholder="${esc(opLabel({...op,name:''}))}"></div>`;
-  if(!d.noTool){h+=`<div class="f"><label for="op_tool">Outil</label><select id="op_tool" data-o="tool">${state.tools.map(t=>`<option value="${t.t}"${+t.t===+op.tool?' selected':''}>T${t.t} D${t.dc||t.t} · ${esc(t.name)}</option>`).join('')}</select></div>`;}
+  if(!d.noTool){h+=`<div class="f"><label for="op_tool">Outil</label><select id="op_tool" data-o="tool">${state.tools.map(t=>`<option value="${t.t}"${+t.t===+op.tool?' selected':''}>T${t.t} D${dcOf(t)} · ${esc(t.name)}</option>`).join('')}</select></div>`;}
   h+=`<div class="f chk"><label><input type="checkbox" id="op_on" data-o="on"${op.on!==false?' checked':''}> Opération active</label></div>`;
   Object.defineProperty(op.p,'_op',{value:op,enumerable:false,configurable:true,writable:true});h+=opFieldsHTML(op,d);
   if(!d.noTool){const T=toolOf(op),h0=h;h='';
@@ -10767,9 +10772,9 @@ function ficheSection(){const P=state.P,ph=curPhase(),date=new Date().toLocaleDa
   const act=state.ops.map((op,i)=>({op,i})).filter(x=>x.op.on!==false),used=[];
   act.forEach(({op})=>{if(OPS[op.type].noTool)return;const t=toolOf(op);if(t&&!used.includes(t))used.push(t);});
   const opsOf=t=>act.filter(({op})=>!OPS[op.type].noTool&&+op.tool===+t.t).map(x=>x.i+1).join(', ');
-  const tools=used.map(t=>{const k=TT[t.type],kd=k.kind,sf=toolSF(t,null);return`<tr><td class="n">T${t.t}</td><td class="n">D${t.dc||t.t}</td><td>${esc(t.name)}${omatOf(t)?` <small>· ${OMAT[omatOf(t)].short}</small>`:''}</td><td class="n">${kd==='turn'||kd==='groove'?fN(t.rn):''}</td><td class="n">${kd==='groove'?fN(t.w):kd==='drill'||kd==='tap'||k.side==='int'?'Ø'+fN(t.d):''}</td><td class="n">${fN(t.vc)}</td><td class="n">${kd==='thread'||kd==='tap'?'= pas':fN(t.f)}</td><td class="n">${kd==='turn'?fN(t.ap):''}</td><td class="n">${sf.css?'G96':'G97 S'+sf.S}</td><td>${opsOf(t)}</td><td class="fill"></td></tr>`;}).join('');
+  const tools=used.map(t=>{const k=TT[t.type],kd=k.kind,sf=toolSF(t,null);return`<tr><td class="n">T${t.t}</td><td class="n">D${dcOf(t)}</td><td>${esc(t.name)}${omatOf(t)?` <small>· ${OMAT[omatOf(t)].short}</small>`:''}</td><td class="n">${kd==='turn'||kd==='groove'?fN(t.rn):''}</td><td class="n">${kd==='groove'?fN(t.w):kd==='drill'||kd==='tap'||k.side==='int'?'Ø'+fN(t.d):''}</td><td class="n">${fN(t.vc)}</td><td class="n">${kd==='thread'||kd==='tap'?'= pas':fN(t.f)}</td><td class="n">${kd==='turn'?fN(t.ap):''}</td><td class="n">${sf.css?'G96':'G97 S'+sf.S}</td><td>${opsOf(t)}</td><td class="fill"></td></tr>`;}).join('');
   let tot=0;const gam=act.map(({op,i})=>{const d=OPS[op.type],T=toolOf(op),sec=(tOp[i]||0)*60+(d.noTool?0:3);tot+=sec;let tl='—',cd='—';
-    if(!d.noTool&&T){const c=toolSF(T,op);tl=`T${T.t} D${T.dc||T.t}`;cd=(c.css?`G96 S${c.S}`:`G97 S${c.S}`)+` · F${fN(c.F)}`;}
+    if(!d.noTool&&T){const c=toolSF(T,op);tl=`T${T.t} D${dcOf(T)}`;cd=(c.css?`G96 S${c.S}`:`G97 S${c.S}`)+` · F${fN(c.F)}`;}
     return`<tr><td class="n">${i+1}</td><td>${esc(opLabel(op))}</td><td class="n">${tl}</td><td class="n">${cd}</td><td>${esc(paramText(op))}</td><td class="n">${d.noTool?'':fT(sec)}</td></tr>`;}).join('');
   const warns=[...GEN.warns.map(w=>`Op. ${w.i+1} : ${w.m}`),...CRASH.map(c=>`Op. ${c.i+1} : déplacement rapide dans la matière près de X${fmt(r3(2*c.r))} Z${fmt(r3(c.z))}.`),...COLL.map(c=>`Op. ${c.i+1} : ${c.m}`),...holdWarns().map(m=>`Montage : ${m}`)];
   const kv=[['Pièce',esc(P.name)],['Phase',esc(ph.name)],['Programme',esc(progLabel(P))],['Machine',`${esc(machOf(P).name)}${machOf(P).name.includes(CTRLS[machOf(P).ctrl])?'':' · '+esc(CTRLS[machOf(P).ctrl])}`],['Matière',esc(MATS[P.mat])],['Brut',esc(stockLabel(P))],
@@ -13251,11 +13256,11 @@ const ISO_UP=['a','b','c','cd','d','e','ef','f','fg','g','h']; /* lettres donné
 const ISO_LET=['a','b','c','cd','d','e','ef','f','fg','g','h','js','j','k','m','n','p','r','s','t','u','v','x','y','z','za','zb','zc'];
 const ISO_GR=['01','0','1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18'];
 /* classe « H7 », « g6 », « js11 », « ZA8 » → {L (lettre minuscule), hole, g (degré '01' … '18')} */
-function isoParse(cls){const m=String(cls||'').trim().match(/^([A-Za-z]{1,2})\s*(01|0|1[0-8]|[1-9])$/);if(!m)return null;const L=m[1];
+function isoClsParse(cls){const m=String(cls||'').trim().match(/^([A-Za-z]{1,2})\s*(01|0|1[0-8]|[1-9])$/);if(!m)return null;const L=m[1];
   const lo=L.toLowerCase();if(!ISO_LET.includes(lo))return null;const hole=L===L.toUpperCase(),low=L===lo;if(!hole&&!low)return null;return{L:lo,hole,g:m[2],txt:(hole?lo.toUpperCase():lo)+m[2]};}
 function isoRange(D){D=+D;if(!(D>0)||D>500)return-1;for(let i=0;i<ISO_R.length;i++)if(D<=ISO_R[i])return i;return-1;}
 /* écarts en µm (es, ei) d'un arbre, ou (ES, EI) d'un alésage */
-function iso286um(D,cls){const c=isoParse(cls);if(!c)return{err:`Classe « ${cls} » inconnue : une lettre (a … zc pour un arbre, A … ZC pour un alésage) et un degré IT (01, 0, 1 … 18).`};
+function iso286um(D,cls){const c=isoClsParse(cls);if(!c)return{err:`Classe « ${cls} » inconnue : une lettre (a … zc pour un arbre, A … ZC pour un alésage) et un degré IT (01, 0, 1 … 18).`};
   const i=isoRange(D);if(i<0)return{err:`Tolérances ISO 286 calculées pour les tailles de 0 à 500 mm (Ø${D}).`};
   const mi=ISO_MAIN[i],it=ISO_IT[c.g][mi],n=c.g==='01'?-1:c.g==='0'?0:+c.g,L=c.L,nd=()=>({err:`${c.txt} n’est pas défini par la norme pour la taille ${D} mm.`});
   if(n>13&&D<=1)return nd();
@@ -13279,7 +13284,7 @@ function iso286(D,cls,at){const r=iso286um(D,cls);if(r.err)return r;const D0=+D,
 /* ajustement alésage / arbre : jeu maxi et mini (négatif = serrage) en mm */
 function isoFit(D,hc,sc){const h=iso286(D,hc),s=iso286(D,sc);if(h.err||s.err)return{err:h.err||s.err};
   const jmax=+(h.max-s.min).toFixed(4),jmin=+(h.min-s.max).toFixed(4);return{h,s,jmax,jmin,type:jmin>=0?'jeu':jmax<=0?'serrage':'incertain'};}
-if(typeof module!=='undefined')module.exports={iso286,iso286um,isoFit,isoParse,ISO_LET,ISO_GR};
+if(typeof module!=='undefined')module.exports={iso286,iso286um,isoFit,isoParse:isoClsParse,isoClsParse,ISO_LET,ISO_GR};
 /* ============ Cotes tolérancées (noyau 2.41) ============
    Bouton « ± » à côté des champs en mm de l'éditeur d'opération (et des cotes des profils) : cote nominale, classe ISO 286
    (alésage A … ZC ou arbre a … zc, degré IT01 … IT18, core/iso286.js) ou écarts libres, cote programmée (moyenne par défaut,

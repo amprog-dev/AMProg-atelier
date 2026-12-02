@@ -140,7 +140,7 @@ footer{grid-column:1/-1;color:var(--muted);font-size:14px;text-align:center}
 <header>
   <a class="back" href="../AMProg_atelier.html" title="Page d’accueil AMProg">← AMProg</a>
   <h1><span>AM</span>Notice d’utilisation</h1>
-  <p class="sub">Programmer une pièce en fraisage ou en tournage avec AMProg, étape par étape.<br><span class="ver">Notice du 02/12/2026 · noyau 2.73</span></p>
+  <p class="sub">Programmer une pièce en fraisage ou en tournage avec AMProg, étape par étape.<br><span class="ver">Notice du 02/12/2026 · noyau 2.74</span></p>
 </header>
 
 <nav class="toc" aria-label="Sommaire">
@@ -242,8 +242,8 @@ footer{grid-column:1/-1;color:var(--muted);font-size:14px;text-align:center}
     <li>Les réglages détaillés de la machine et de la phase (vitesses, point de changement d’outil, arrosage…) s’affichent en mode expert.</li>
   </ul>
   <div class="two">
-    <div><h4>Fraisage</h4><p>Parc de départ : DMG 65V et 85VL (Sinumerik), Haas, Mikron HSM600U (Heidenhain iTNC 530).</p></div>
-    <div><h4>Tournage</h4><p>Parc de départ : Tour T400/T500 (NUM 1060 T) et DeltaMab 400 (Sinumerik One, axes C et Y). Vitesse de broche, sens de rotation, gamme, point de changement d’outil, approche et arrosage sont propres à chaque phase. Réglage <span class="ui">Frein de l’axe C</span> (coché sur le DeltaMab 400) : en positionné (perçage à l’axe C, opérations à l’axe Y), le freinage de l’axe C est validé après chaque positionnement de la broche (M105) et dévalidé avant d’en changer et en fin d’opération (M106), avant de reprendre le tournage ; pas de frein en TRANSMIT ni en TRACYL. Les deux codes se règlent dans l’onglet.</p></div>
+    <div><h4>Fraisage</h4><p>Parc de départ : DMG 65V et 85VL (Sinumerik), Haas, Mikron HSM600U (Heidenhain iTNC 530). Sur Sinumerik, l’<span class="ui">Appel d’outil</span> par défaut est « T1 D1 M6 » (correcteur D1, sur une ligne) ; « T1 · M6 · D1 » et l’appel par nom (utile au palpage) restent au choix.</p></div>
+    <div><h4>Tournage</h4><p>Parc de départ : Tour T400/T500 (NUM 1060 T) et DeltaMab 400 (Sinumerik One, axes C et Y). Vitesse de broche, sens de rotation, gamme, point de changement d’outil, approche et arrosage sont propres à chaque phase. Réglage <span class="ui">Frein de l’axe C</span> (coché sur le DeltaMab 400) : en positionné (perçage à l’axe C, opérations à l’axe Y), le freinage de l’axe C est validé après chaque positionnement de la broche (M105) et dévalidé avant d’en changer et en fin d’opération (M106), avant de reprendre le tournage ; pas de frein en TRANSMIT ni en TRACYL. Les deux codes se règlent dans l’onglet. Sinumerik : <span class="ui">Appel d’outil</span> (DeltaMab 400 : <code>T1 D1 M6</code>) et <span class="ui">Correcteur D</span>, D1 par défaut pour tous les outils (<code>T2 D1 M6</code>, <code>T599 D1 M6</code>) ; vide = correcteur de l’outil (<code>T2 D2</code>, comme en NUM 1060).</p></div>
   </div>
 
   <h3 id="piece">2 · Pièce et brut</h3>
@@ -522,6 +522,6 @@ footer{grid-column:1/-1;color:var(--muted);font-size:14px;text-align:center}
 </section>
 </main>
 
-<footer>AMProg · notice d’utilisation · conçu et développé par <b>Benoit MADELAINE</b> - Ingénieur d’Études - ENSAM Cluny · <span class="ver">Notice du 02/12/2026 · noyau 2.73</span></footer>
+<footer>AMProg · notice d’utilisation · conçu et développé par <b>Benoit MADELAINE</b> - Ingénieur d’Études - ENSAM Cluny · <span class="ver">Notice du 02/12/2026 · noyau 2.74</span></footer>
 </main>
 </body></html>
