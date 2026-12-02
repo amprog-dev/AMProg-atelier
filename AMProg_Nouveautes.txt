@@ -7,6 +7,13 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.71 - 02/12/2026 - Nouveau logo
+--------------------------------
+- Page d'accueil : nouveau logo. Le nom s'écrit comme une ligne de
+  programme CN (N10 AMPROG, curseur clignotant), le O est une poche en
+  hélice vue de dessus. La spirale sert aussi d'icône d'onglet.
+
+
 2.70 - 02/12/2026 - Poche frontale en hélice
 --------------------------------------------
 - Tournage, axe C : nouvelle opération « Poche frontale en hélice
