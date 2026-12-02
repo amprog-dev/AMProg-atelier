@@ -8567,7 +8567,7 @@ td.calc small{display:block;font:11px var(--mono);color:var(--muted);white-space
 
 </script>
 <script>
-const CORE_VER='2.69';
+const CORE_VER='2.70';
 const ATELIER_FILE='AMProg_Tournage_4axes_atelier.html',ATELIER_BUILD='02/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='tournage',ED_NAME='AMProg Tournage',ED_OTHER='AMProg Tournage 2 axes',CTRL_OFF=["fanuc", "mazak"];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
@@ -11161,6 +11161,27 @@ function genCFace(p,c){const x=liveC(c,'ax',['lmill']);if(!x)return null;
   if(p.forme!=='pans'&&mode!=='finish')c.warn('Fraisage frontal : plongée verticale au départ, fraise à coupe au centre (ou avant-trou).');
   return{raw:L,segs:B.segs};}
 
+/* ============ Poche frontale en hélice (2.70) : poche circulaire dans la face, fraise axiale, interpolation hélicoïdale en TRANSMIT
+   (G17, G2 / G3 avec Z) : anneaux du centre vers le bord, chacun descendu en hélice de la face au fond, tour à plat au fond ; dernier anneau aux cotes
+   de la pièce en G41 / G42 (helPocket, comme la poche cylindrique radiale en hélice) ============ */
+function genCFaceHel(p,c){const x=liveC(c,'ax',['lmill']);if(!x)return null;
+  const r=x.r,zf=+p.zf||0,depth=+p.depth||0,R=(+p.dia||0)/2,Rf=R-r,cu=+p.cx||0,cv=+p.cy||0,zr=r3(zf+x.za),Rs=stockR(c.P),L=[],B=track('ax',x.d);
+  if(!(depth>0)){c.warn('Profondeur nulle.');return null;}if(!(R>0)){c.warn('Diamètre de la poche nul.');return null;}
+  if(Rf<=.05){c.warn('Le Ø de la poche doit être supérieur au Ø de la fraise.');return null;}
+  if(Math.hypot(cu,cv)+R>Rs+1e-6)c.warn(`Poche jusqu’à ${num(r3(Math.hypot(cu,cv)+R))} mm de l’axe : au-delà du Ø${num(r3(2*Rs))} du brut (poche ouverte).`);
+  const mode=p._mode,cmp=passCmp(p,compOf(p)),ae=Math.max(.1,x.d*(+p.ae||50)/100),dir=cmp.side<0?2:3;
+  let se=cmp.on||mode?cmp.se:0;if(se>0&&Rf-se<.3*r){c.warn(`Surépaisseur de ${num(se)} mm trop grande pour cette poche : contour fini en une seule hélice.`);se=0;}
+  const Rr=Rf-se,a1=Math.min(Rr,ae,r),rest=Rr-a1,nr=rest>1e-6?Math.ceil(rest/ae-1e-9):0,all=[a1];for(let k=1;k<=nr;k++)all.push(a1+rest*k/nr);
+  if(a1<.3*r-1e-9&&mode!=='finish')c.warn(`Première hélice de Ø${num(r3(2*a1))} (centre de l’outil) : descente presque droite, fraise à coupe au centre (ou avant-trou).`);
+  const dG=g=>cmp.side<0?revG(g):g,cm=cmp.on?{g:dG(fullCircle(cu,cv,R,3)),side:cmp.side,r,ra:Math.min((r+R)/2,2*r)}:null,zb=r3(zf-depth),rF=dG(fullCircle(cu,cv,Rf,3));
+  const h={cu,cv,rings:cm&&!se&&!mode?all.slice(0,-1):all,cm:cm&&!se&&!mode?cm:null,top:zf,zb,ap:Math.max(.05,+p.ap||1),flat:p.fin!==false,dir};
+  const finP=mode==='finish'||cm&&se&&!mode?(cm?[{comp:cm}]:[{plunge:[cu,cv]},{line:rF.S},{g:rF}]):null;passWarn(p,se,c);
+  polBegin(L,x,`POCHE FRONTALE D${num(p.dia)} EN HELICE - TRANSMIT${passSfx(p)}`,0,'');L.push(`G0 Z${fmt(zr)}`);L.push('TRANSMIT');L.push('G17 G94 DIAMOF');
+  const o={ax:PL17,lw:v=>`Z${fmt(r3(v))}`,at:v=>q=>[q[0],q[1],v],ret:zr,Fm:x.Fm,Fp:x.Fp,lin:true};
+  if(mode!=='finish')helPocket(L,B,h,o);if(finP)runPlan(L,B,[{z:zb,zin:zr,pl:finP}],o);
+  L.push('TRAFOOF');L.push('DIAMON');polEnd(L,x);
+  return{raw:L,segs:B.segs};}
+
 /* ============ Rainure sur le cylindre en TRACYL ============ */
 function genCCyl(p,c){const x=liveC(c,'rad',['lmill']);if(!x)return null;
   const dc=+p.dc||2*stockR(c.P),Rc=dc/2,r=x.r,depth=+p.depth||0;if(!(depth>0)){c.warn('Profondeur nulle.');return null;}
@@ -11427,6 +11448,14 @@ Object.assign(OPS,{
       GR('Hélice'),N('depth','Profondeur (depuis la surface)','mm'),N('ap','Descente par tour d’hélice','mm'),N('ae','Écart entre anneaux','% Ø'),CHK('fin','Tour à plat au fond'),
       {type:'info',fn:p=>{const n=Math.max(1,Math.ceil((+p.depth||0)/Math.max(.05,+p.ap||1)-1e-9));return +p.depth>0?`${n} tour${n>1?'s':''} d’hélice par anneau, ${num(r3((+p.depth||0)/n))} mm par tour${p.fin!==false?', puis un tour à plat au fond':''}`:'';}}],
     def:P=>{const R=stockR(P),M=typeof curMach==='function'?curMach():null;return{mode:M&&M.axy?'y':'tracyl',ds:r3(2*R),zc:-15,ac:0,dia:r3(Math.max(12,Math.round(R*.6))),depth:3,ap:1,ae:50,fin:true,comp:'g41',surep:0};}},
+  c_poche_hel_ax:{label:'Poche frontale en hélice (TRANSMIT)',finPass:true,group:'Axe C',polar:'ax',tools:['fr_rot'],gen:genCFaceHel,css:false,pick:pickLive(['lmill'],'ax'),ensureTool:ensureLive(['lmill'],'ax','fr_rot',8),
+    lab:(p,T,s)=>`Poche frontale Ø${num(p.dia)} en hélice (TRANSMIT)`,
+    hint:'Poche circulaire dans la face usinée en interpolation hélicoïdale avec une fraise tournante axiale, en TRANSMIT (X et Y cartésiens dans la face, X0 Y0 sur l’axe, la commande pilote l’axe C) : l’outil descend en hélice (G2 / G3 avec Z) de la face jusqu’au fond, anneau par anneau du centre vers le bord, puis fait un tour à plat au fond. La première hélice sert d’entrée dans la matière (pas d’avant-trou). Dernier anneau aux cotes de la pièce en G41 / G42 (approche en quart de cercle au ras de la face, hélice corrigée par la commande, sortie en quart de cercle), ou trajectoire du centre de l’outil.',
+    fields:[GR('Poche'),N('zf','Z de la face','mm'),N('cx','Centre X','mm',{help:'X0 Y0 = axe de la pièce'}),N('cy','Centre Y','mm'),N('dia','Diamètre de la poche','mm'),
+      GR('Contour'),...COMPF(),
+      GR('Hélice'),N('depth','Profondeur (depuis la face)','mm'),N('ap','Descente par tour d’hélice','mm'),N('ae','Écart entre anneaux','% Ø'),CHK('fin','Tour à plat au fond'),
+      {type:'info',fn:p=>{const n=Math.max(1,Math.ceil((+p.depth||0)/Math.max(.05,+p.ap||1)-1e-9));return +p.depth>0?`${n} tour${n>1?'s':''} d’hélice par anneau, ${num(r3((+p.depth||0)/n))} mm par tour${p.fin!==false?', puis un tour à plat au fond':''}`:'';}}],
+    def:P=>{const R=stockR(P);return{zf:0,cx:0,cy:0,dia:r3(Math.max(12,Math.round(R*.8))),depth:3,ap:1,ae:50,fin:true,comp:'g41',surep:0};}},
   c_grav:{label:'Gravure sur cylindre (texte ou DXF)',group:'Axe C',polar:'rad',tools:['gr_rot','fr_rot'],gen:genCGrav,css:false,pick:pickGrav,ensureTool:ensureGrav,
     lab:(p,T,s)=>`Gravure ${p.src==='dxf'?'DXF'+(p.dxf&&p.dxf.name?' '+p.dxf.name:''):'« '+(String(p.text||'').length>18?String(p.text).slice(0,17)+'…':String(p.text||''))+' »'} sur Ø${num(p.ds)} (${p.mode==='y'?'axe Y':'TRACYL'})`,
     hint:'Gravure de texte (police bâton, comme la gravure du fraisage) ou d’un dessin DXF sur l’extérieur d’un cylindre, avec une fraise à graver tournante montée en radial. Enroulé (TRACYL) : le dessin suit le cylindre, Y = développé sur le Ø de la surface, la commande pilote l’axe C. Axe Y : broche bloquée à l’angle d’ancrage (SPOS), X suit la courbure pour garder la profondeur (dessin étroit, ± R/2 au plus). Orientation : autour de la pièce ou le long de l’axe ; vu de l’extérieur, le dessin n’est jamais en miroir. Le point d’ancrage (Z, angle C) est le pied du premier caractère (ou le milieu, ou la fin, selon l’alignement), ou le point du DXF choisi. Gravure au centre du trait, passes de profondeur en aller-retour. « | » passe à la ligne.',
@@ -11456,10 +11485,10 @@ Object.assign(ICO,{
  c_cyl:AX+'<path class="g" d="M4 30V8h28v22z"/><path d="M4 30V8h28v22"/><path class="a" d="M8 14l20 8M8 18l20 8" stroke-width="1.6"/>',
  c_poche_rad:AX+'<path class="g" d="M4 30V8h28v22z"/><path d="M4 30V8h28v22"/><rect class="a" x="10" y="13" width="16" height="11" rx="3"/>',
  c_poche_hel:AX+'<path class="g" d="M4 30V8h28v22z"/><path d="M4 30V8h28v22"/><circle class="a" cx="18" cy="19" r="7.5"/><path class="a" d="M18 19m-4 0a4 4 0 1 0 4-4a2.2 2.2 0 1 0 2.2 2.2"/>',
- c_meplat:AX+'<path class="g" d="M4 30V8h28v22z"/><path d="M4 30V8h28v22"/><path class="a" d="M10 13h16" stroke-width="2.6"/><path class="a" d="M18 2v8"/>',
+ c_poche_hel_ax:AX+'<circle class="g" cx="18" cy="19" r="13"/><circle cx="18" cy="19" r="13"/><circle class="a" cx="18" cy="19" r="7"/><path class="a" d="M18 19m-3.5 0a3.5 3.5 0 1 0 3.5-3.5a2 2 0 1 0 2 2"/>', c_meplat:AX+'<path class="g" d="M4 30V8h28v22z"/><path d="M4 30V8h28v22"/><path class="a" d="M10 13h16" stroke-width="2.6"/><path class="a" d="M18 2v8"/>',
  c_grav:AX+'<path class="g" d="M4 30V8h28v22z"/><path d="M4 30V8h28v22"/><path class="a" d="M8 25l3.5-9 3.5 9M9.4 21.6h4.2M19 16v9h3.2a2.3 2.3 0 0 0 0-4.6H19h2.8a2.2 2.2 0 0 0 0-4.4H19M27 17.5a3.5 3.5 0 1 0 0 6" stroke-width="1.5"/><path class="a" d="M18 2v8l-1.2 2.5L18 13l1.2-.5L18 10"/>'});
-Object.assign(SHORT,{c_perc_ax:'Perçage axial',c_perc_rad:'Perçage radial',c_face:'Fraisage frontal',c_cyl:'Rainure cylindre',c_poche_rad:'Poche radiale',c_poche_hel:'Poche en hélice',c_meplat:'Méplats (axe Y)',c_grav:'Gravure',c_rain_ax:'Rainurage axial',c_rain_rad:'Rainurage radial'});
-RIBBON.splice(RIBBON.length-1,0,['Axe C · Sinumerik',['c_perc_ax','c_perc_rad','c_face','c_rain_ax','c_rain_rad','c_poche_rad','c_poche_hel','c_meplat','c_grav']]);
+Object.assign(SHORT,{c_perc_ax:'Perçage axial',c_perc_rad:'Perçage radial',c_face:'Fraisage frontal',c_cyl:'Rainure cylindre',c_poche_rad:'Poche radiale',c_poche_hel:'Poche en hélice',c_poche_hel_ax:'Poche hélice face',c_meplat:'Méplats (axe Y)',c_grav:'Gravure',c_rain_ax:'Rainurage axial',c_rain_rad:'Rainurage radial'});
+RIBBON.splice(RIBBON.length-1,0,['Axe C · Sinumerik',['c_perc_ax','c_perc_rad','c_face','c_rain_ax','c_rain_rad','c_poche_rad','c_poche_hel','c_poche_hel_ax','c_meplat','c_grav']]);
 
 /* ============ Vue « Axe C » : face (depuis Z+) et développé du cylindre ============ */
 function drawAxeC(view,g,W,H){const cs=getComputedStyle(document.documentElement),col=k=>cs.getPropertyValue(k).trim(),P=state.P,sb=stockBox(P),R=sb.R;

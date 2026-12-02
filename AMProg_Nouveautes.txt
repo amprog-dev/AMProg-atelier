@@ -7,6 +7,16 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.70 - 02/12/2026 - Poche frontale en hélice
+--------------------------------------------
+- Tournage, axe C : nouvelle opération « Poche frontale en hélice
+  (TRANSMIT) ». Poche circulaire dans la face usinée avec une fraise axiale
+  en interpolation hélicoïdale (G2 / G3 avec Z) : anneaux du centre vers le
+  bord, tour à plat au fond, dernier anneau aux cotes en G41 / G42.
+  Pas d'avant-trou : la première hélice sert d'entrée dans la matière.
+- Page d'accueil : l'avertissement s'affiche à chaque ouverture de la page.
+
+
 2.69 - 02/12/2026 - Fonctions M du DeltaMab 400
 ----------------------------------------------
 - Tournage, DeltaMab 400 : les codes du frein de l'axe C sont ceux de la
