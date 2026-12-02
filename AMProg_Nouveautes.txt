@@ -1,0 +1,265 @@
+﻿﻿AMProg - Nouveautés
+===================
+
+Ce fichier liste les mises à jour d'AMProg, la plus récente en haut.
+Le numéro de version (noyau) s'affiche au survol du lien « AMProg » en haut à gauche
+des modules.
+La notice complète s'ouvre avec le bouton « Aide » des modules.
+
+
+2.67 - 02/12/2026 - Mise à jour de la version atelier opérationnelle
+-------------------------------------------------------------------
+- La version atelier vérifie maintenant les nouvelles versions sur le
+  dépôt public amprog-dev/AMProg-atelier (GitHub), qui contient le kit à
+  jour. Les copies en 2.66 ne voyaient aucune mise à jour : remplacez-les
+  une dernière fois à la main par celle-ci, les suivantes seront
+  proposées depuis la page d'accueil.
+
+
+2.66 - 02/12/2026 - Avertissement et mise à jour de la version atelier
+----------------------------------------------------------------------
+- Page d'accueil : un avertissement s'ouvre à la première visite. AMProg
+  est en cours de développement, ses fonctions ne sont pas toutes testées :
+  vérifiez toujours un programme sur la commande avant le premier usinage.
+  Contact pour un bug ou un problème d'interface :
+  benoit.madelaine@ensam.eu. Le lien « Avertissement », en bas de la page,
+  le rouvre.
+- Version atelier : quand une version plus récente est publiée, la page
+  d'accueil l'annonce (il faut Internet). « Mettre à jour ce dossier »
+  (Chrome, Edge) remplace les pages dans le dossier choisi ; « Télécharger
+  le zip » donne les nouvelles pages à décompresser. Rien n'est proposé sur
+  le lecteur réseau de l'école, tenu à jour automatiquement.
+
+
+2.65 - 01/12/2026 - Outil et curseur dans l'aperçu de l'opération
+-----------------------------------------------------------------
+- Onglet Usinage, tournage et fraisage : quand une opération est choisie,
+  l'outil monté (plaquette ou fraise, et son porte-outil) est dessiné dans
+  l'aperçu.
+- Un curseur sous l'aperçu promène l'outil sur toute l'opération (en temps
+  machine, rapides compris) ; la matière est enlevée jusqu'à lui.
+- À chaque position, l'outil et le porte-outil sont contrôlés contre la
+  pièce et le montage (mors, étau, brides, porte-pièce) : la ligne sous le
+  curseur dit s'il y a collision et l'outil passe en rouge.
+- Bouton ▶ : parcourt l'opération et s'arrête à la première collision.
+  Bouton « Aller à la collision signalée » : place le curseur sur une
+  collision trouvée par le contrôle du programme.
+
+
+2.64 - 30/11/2026 - Tournage expert : rainurage axial et radial (axe C)
+------------------------------------------------------------------------
+- Deux nouvelles opérations dans le groupe Axe C :
+  - Rainurage axial : rainure dans la face, droite ou circulaire (arc
+    centré sur l'axe), fraise tournante axiale en TRANSMIT ;
+  - Rainurage radial : rainure dans le cylindre, axiale, circulaire ou
+    hélicoïdale en TRACYL, ou rainure axiale à fond plat avec l'axe Y.
+- Le bouton « Rainure cylindre » est remplacé par « Rainurage radial ».
+
+
+2.63 - 30/11/2026 - Tournage : dégagement en fin d'opération
+-------------------------------------------------------------
+- Chaque opération se termine maintenant par le dégagement au point de
+  changement d'outil, arrosage coupé, même si l'opération suivante garde le
+  même outil. Avec le départ à une opération (reprise de programme),
+  l'opération suivante recommence aussi par ce dégagement.
+
+
+2.62 - 26/11/2026 - Tournage Sinumerik : SUPA décomposés
+---------------------------------------------------------
+- Les déplacements au point de changement d'outil (G0 SUPA ... D0) sont
+  écrits en deux blocs : l'approche en début de programme en Z puis X, les
+  retraits (changement d'outil, reprise à une opération, fin de programme)
+  en X puis Z.
+
+
+2.61 - 26/11/2026 - Rotation gauche / droite des vues 3D
+---------------------------------------------------------
+- Tournage et fraisage : dans la vue 3D, un glisser de la souris vers la gauche
+  fait maintenant tourner la pièce vers la gauche (le sens était inversé). Le
+  glisser haut / bas ne change pas. Les autres vues 3D (outils en 3D, machine,
+  cinématique) tournaient déjà dans le bon sens.
+
+
+2.60 - 26/11/2026 - Pointe des forets dans la simulation des outils tournants
+------------------------------------------------------------------------------
+- Tournage, axe C : les forets tournants (perçage axial, perçage radial, foret à
+  centrer) étaient simulés avec un bout plat. La simulation montre maintenant la
+  pointe à l'angle du foret (138°, 118°, 90°...), en coupe comme en 3D.
+- Tournage, gravure sur cylindre : la fraise à graver tournante creuse un sillon
+  en V (angle et bout plat de l'outil) au lieu d'un sillon à fond plat.
+- Fraisage 5 axes, plans inclinés : même correction pour les forets, forets à
+  pointer et fraises à chanfreiner inclinés.
+
+2.59 - 26/11/2026 - Chanfrein ou congé au point de départ du profil (tournage)
+-------------------------------------------------------------------------------
+- Le point de départ d'un profil de tournage accepte maintenant un congé ou un
+  chanfrein, dans le tableau du profil comme dans l'éditeur graphique (outils
+  Congé et Chanfrein, commandes F et CH sur le point de départ).
+- Le raccord se fait avec la face : vers l'axe pour un profil extérieur, vers
+  l'extérieur pour un alésage (chanfrein d'entrée). L'outil commence alors sur
+  la face, par exemple au Ø18 pour un chanfrein de 1 sur un Ø20.
+
+2.58 - 26/11/2026 - AMProg Compare : corrigé et copie côte à côte
+-----------------------------------------------------------------
+- Nouvelle page AMProg Compare (lien « Compare » en bas de la page d'accueil de
+  la version atelier) : le projet du prof (corrigé) à gauche, celui de l'élève à
+  droite, chacun ouvert dans le vrai module de tournage ou de fraisage.
+- Fichiers ouverts par bouton ou glissés depuis la clé USB. Le nom de l'élève se
+  saisit en haut de la page.
+- Les deux colonnes changent ensemble d'onglet, de phase et d'opération.
+- Les écarts de l'onglet affiché sont listés en haut et surlignés en orange dans
+  les deux colonnes : opérations absentes, en plus ou dans un autre ordre, outils,
+  brut, paramètres, conditions de coupe à plus de 15 %, alertes de l'élève.
+- Pas de note et rien n'est enregistré : les projets ouverts dans Compare ne
+  touchent pas aux projets gardés par le navigateur.
+
+2.57 - 24/11/2026 - Descente de face en alésage (tournage)
+----------------------------------------------------------
+- Ébauche de profil intérieur (alésage) : comme à l'extérieur, une passe arrêtée
+  par une face descend le long de celle-ci jusqu'au diamètre de la passe
+  précédente (diamètre de l'avant-trou pour la première), puis se dégage à 45°.
+  La descente ne va jamais sous le diamètre où le dos de la barre toucherait
+  l'alésage.
+
+2.56 - 24/11/2026 - Remontée de face en ébauche paraxiale (tournage)
+--------------------------------------------------------------------
+- Ébauche de profil extérieur : en fin de passe contre un épaulement, l'outil
+  remonte le long de la face jusqu'au diamètre de la passe précédente, puis se
+  dégage à 45°. La face reste propre au lieu de garder une marche à chaque passe.
+  La remontée s'arrête sous la pièce si elle est en contre-dépouille.
+
+2.55 - 24/11/2026 - Ébauche des profils en pente (tournage)
+-----------------------------------------------------------
+- Ébauche de profil extérieur : un profil sans cylindre (nez en ogive, profil tiré
+  d'un DXF discrétisé, cône depuis la face) est maintenant ébauché par passes
+  jusqu'à son plus petit diamètre. Avant, l'ébauche n'était pas générée
+  (« Aucune matière à ébaucher ») ou le cône restait entier pour la passe de
+  profilage. Un petit chanfrein reste pris par la passe de profilage, comme avant.
+
+2.54 - 24/11/2026 - Surfaçage en avalant
+----------------------------------------
+- Surfaçage (fraisage) : nouveau choix « Mode » en balayage unidirectionnel :
+  « En avalant » (par défaut) ou « En opposition ». Toutes les passes vont dans le
+  même sens, avec retour en rapide au-dessus de la pièce. En zig-zag, une passe sur
+  deux travaille forcément en opposition : choisir « Unidirectionnel » pour
+  surfacer entièrement en avalant.
+- Les cycles natifs suivent le même sens (CYCLE61 Sinumerik, cycle 232 Heidenhain).
+
+2.53 - 23/11/2026 - Pièce STEP en fraisage 3 axes (mode expert)
+----------------------------------------------------------------
+- En mode expert, le menu « Pièce STEP » et son parcours guidé en 4 étapes sont de
+  retour sur les fraiseuses 3 axes (DMG 65V, DMG 85VL, Haas) : pièce finie, brut et
+  origine pris sur la pièce, reconnaissance des formes à usiner, ébauche 3D,
+  comparaison en simulation.
+- Les plans de travail inclinés et le 4/5 axes restent réservés à la Mikron HSM600U.
+- En mode normal, rien ne change : pas de pièce STEP.
+
+
+2.51 - 17/11/2026 - Mesure et cotation dans l'éditeur de profil
+----------------------------------------------------------------
+- Éditeur graphique : nouveau bouton « Mesure » (commande M). Il s'accroche aux sommets,
+  milieux, centres et à l'origine :
+  . un point : ses coordonnées ; si la cote est tolérancée, sa classe, le mini, le maxi,
+    la moyenne et la cote programmée (pour vérifier les cotes moyennes) ;
+  . deux points : distance, écarts (dZ, dX au diamètre) et écart entre cotes nominales ;
+  . une droite : longueur et angle ; un arc : rayon, ouverture, longueur, G2/G3 ;
+  . deux droites : l'angle entre elles. Échap efface, un 2e Échap quitte la mesure.
+- Bouton « COTES » en bas à droite de l'éditeur (commande COT) : cotation du profil
+  obtenu. Tournage : Z depuis l'origine pièce, chaque diamètre, rayons, angles des cônes.
+  Fraisage : X et Y depuis l'origine pièce, rayons, angles. Les cotes tolérancées
+  s'affichent avec leur classe (ex. Ø20 g6). Le choix est mémorisé.
+
+
+2.50 - 17/11/2026 - Ce fichier
+-------------------------------
+- Le fichier AMProg_Nouveautes.txt accompagne la version atelier : il résume chaque
+  mise à jour pour les utilisateurs.
+
+
+2.49 - 17/11/2026 - Mesurer dans un DXF
+---------------------------------------
+- Fenêtre « Importer un DXF » : nouveau bouton « Mesurer » en haut à droite du dessin.
+  Il s'accroche aux extrémités, milieux et centres :
+  . un point : ses coordonnées dans le dessin et sur la pièce (X au diamètre en tournage) ;
+  . deux points : distance, écart en Z et en X (au diamètre), angle ;
+  . une droite : longueur et angle ; un arc ou un cercle : rayon, diamètre, centre ;
+  . deux droites : angle entre elles.
+  Échap efface la mesure, un 2e Échap quitte la mesure.
+- Correction : le panneau « Recaler » et la barre « Élément par élément » restaient
+  affichés une fois fermés.
+
+2.48 - 17/11/2026 - Choisir les éléments d'un DXF
+-------------------------------------------------
+- Fenêtre « Importer un DXF » : mode « Élément par élément », pour ne prendre qu'une
+  partie d'un dessin (profil relié au cadre, traits de construction...).
+  Cliquez le premier élément près de son point de départ : AMProg suit seul les
+  éléments raccordés et s'arrête à chaque embranchement, où les suites possibles
+  sont en pointillés. Cliquez celle que vous voulez.
+  Recliquer le dernier élément le retire. Boutons « Retirer le dernier »,
+  « Inverser le sens », « Effacer ».
+
+2.47 - 17/11/2026 - Recaler un profil à la souris
+-------------------------------------------------
+- Éditeur graphique : bouton « Recaler... ». Attrapez le profil par un sommet ou un
+  centre d'arc et lâchez-le sur sa place : il s'accroche à l'origine, à l'axe de
+  broche, à la ligne Z0. Les champs permettent de taper les vraies coordonnées du
+  point et une rotation autour de lui. L'ancienne position reste en pointillés
+  jusqu'à « Appliquer » (U pour annuler).
+- Le panneau s'ouvre tout seul quand un DXF importé arrive loin de l'origine.
+
+2.46 - 17/11/2026 - Profil DXF mal placé
+----------------------------------------
+- Éditeur graphique : commandes clavier DEP (déplacer tout le profil),
+  REC (donner ses vraies coordonnées à un sommet) et ROT (tourner).
+- Le bouton « Inverser le sens » de l'éditeur fonctionne de nouveau.
+
+2.45 - 13/11/2026 - Saisie relative dans l'éditeur
+--------------------------------------------------
+- Éditeur graphique : bascule « Absolu / Relatif » au-dessus du tableau (ou commandes
+  REL et ABS). En relatif, les points tapés et le tableau partent du point précédent ;
+  #0,20 force un point absolu.
+
+2.44 - 13/11/2026 - Tolérances dans l'éditeur
+---------------------------------------------
+- Bouton « ± » sur les cotes Z et X (X et Y en fraisage) du tableau de l'éditeur
+  graphique.
+
+2.43 - 13/11/2026 - Gamme vierge à l'ouverture
+----------------------------------------------
+- Les modules s'ouvrent sur une gamme vierge. Le projet précédent reste disponible
+  par « Reprendre le dernier projet » dans le menu.
+- Tours Fanuc et Mazak retirés de la liste des machines.
+
+2.42 - 13/11/2026
+-----------------
+- Le bandeau « Parcours STEP » n'apparaît plus hors du mode expert.
+
+2.41 - 13/11/2026 - Cotes tolérancées ISO
+-----------------------------------------
+- Bouton « ± » à côté de chaque cote en mm : classe ISO (H7, g6, p6...) ou écarts
+  libres. La cote programmée est la cote moyenne, au micron.
+- Commentaire dans le programme CN et tableau « Cotes tolérancées » dans la fiche
+  de réglage.
+
+2.40 - 12/11/2026
+-----------------
+- Fraisage : finition en G41 du trou hélicoïdal et de la poche circulaire.
+
+2.39 - 12/11/2026
+-----------------
+- Tournage : case « Cycles natifs » pour choisir entre cycles de la commande et
+  programme en ISO déroulé.
+
+2.37 - 2.38 - 12/11/2026 - Notice d'utilisation
+-----------------------------------------------
+- Bouton « Aide » dans chaque module : notice complète avec les schémas des
+  paramètres de chaque opération.
+- Interface allégée : les textes d'explication sont rangés dans la notice.
+
+2.32 - 2.36 - 12/11/2026 - Version élèves
+-----------------------------------------
+- Accueil à deux modules : Fraisage et Tournage, avec un « Mode expert » par module.
+- Machines de l'atelier : T400 / T500 (NUM 1060 T), DeltaMab 400 (Sinumerik),
+  DMG 65V / 85VL, Mikron HSM600U (iTNC 530), Haas.
+- Version atelier : page d'accueil à la racine, modules dans le dossier « modules ».
+- Page « Retours » pour signaler un problème ou demander une modification.
