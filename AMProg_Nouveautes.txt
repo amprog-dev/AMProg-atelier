@@ -7,6 +7,19 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.75 - 02/12/2026 - Cycles Sinumerik One
+-----------------------------------------
+- Sur les machines Sinumerik (DMG 65V / 85VL, DeltaMab 400), la case
+  « Cycles natifs » est cochée d'office : poches, surfaçage, contours,
+  tenons, rainures circulaires (POCKET3, POCKET4, CYCLE61, CYCLE72,
+  CYCLE76, CYCLE77, SLOT2) et, au tour, perçages, taraudage et alésage
+  (CYCLE81 à CYCLE85) sortent de nouveau en cycles. Décochez-la pour
+  revenir aux trajectoires calculées.
+- La Sinumerik One n'a pas de CYCLE89 : l'alésage avec temporisation
+  passe par CYCLE85 avec arrêt temporisé.
+- Tour : le débourrage CYCLE83 suit la documentation Siemens (première
+  prise, passes suivantes à 80 %, passe minimale, temporisation au fond).
+
 2.74 - 02/12/2026 - Appel d'outil Sinumerik
 -------------------------------------------
 - Tournage, DeltaMab 400 : l'outil est appelé avec son correcteur D1,

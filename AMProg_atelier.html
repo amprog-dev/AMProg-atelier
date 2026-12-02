@@ -142,7 +142,7 @@ dialog.avert::backdrop{background:rgba(8,7,10,.72)}
       <span><b>Cinématique</b><em>STEP de la machine → fichier .amk</em></span></a>
     <div class="pied">
       <div class="liens"><span>Un bug, une idée ? <a class="ret" href="modules/AMProg_Retours.html">Retours</a></span><span>Corriger un élève : <a class="cmp" href="modules/AMProg_Compare.html">Compare</a></span><span class="auteur">Conçu et développé par<br><span class="sig"><b>Benoit MADELAINE</b> - Ingénieur d’Études - ENSAM Cluny</span></span><a class="aide" href="modules/AMProg_Aide.html">Aide</a><button type="button" class="av" id="avOuvre">Avertissement</button></div>
-      <p class="kit">Version atelier du 02/12/2026 · noyau 2.74 · fonctionne sans Internet. Gardez ensemble cette page et le sous-dossier « modules » du dossier « AMProg atelier » ; les projets partagés se placent dans un dossier du réseau choisi depuis chaque module. Mise à jour : proposée ici quand une version plus récente est publiée, ou bouton « Version atelier » de l’appli en ligne.</p>
+      <p class="kit">Version atelier du 02/12/2026 · noyau 2.75 · fonctionne sans Internet. Gardez ensemble cette page et le sous-dossier « modules » du dossier « AMProg atelier » ; les projets partagés se placent dans un dossier du réseau choisi depuis chaque module. Mise à jour : proposée ici quand une version plus récente est publiée, ou bouton « Version atelier » de l’appli en ligne.</p>
     </div>
   </aside>
 </main>
@@ -157,7 +157,7 @@ dialog.avert::backdrop{background:rgba(8,7,10,.72)}
 </dialog>
 <script>
 /* (2.66) avertissement ; (2.70) ouvert à chaque chargement de la page (plus de « déjà vu » gardé dans le navigateur) ; courriel de contact avec la version dans l'objet */
-(()=>{const d=document.getElementById('avert'),V='2.74';if(!d||!d.showModal)return;
+(()=>{const d=document.getElementById('avert'),V='2.75';if(!d||!d.showModal)return;
   const m=document.getElementById('avMail');m.href='mailto:benoit.madelaine@ensam.eu?subject='+encodeURIComponent('AMProg (noyau '+V+') : signalement');
   const open=()=>{if(!d.open)d.showModal();document.getElementById('avOk').focus();};
   document.getElementById('avOk').addEventListener('click',()=>d.close());
@@ -166,7 +166,7 @@ dialog.avert::backdrop{background:rgba(8,7,10,.72)}
 </script>
 <script src="AMProg_reseau.js"></script>
 <script>
-const MAJ_SRC='https://raw.githubusercontent.com/amprog-dev/AMProg-atelier/main/',MAJ_VER='2.74',MAJ_DATE='02/12/2026';
+const MAJ_SRC='https://raw.githubusercontent.com/amprog-dev/AMProg-atelier/main/',MAJ_VER='2.75',MAJ_DATE='02/12/2026';
 /* ============ Mise à jour de la version atelier (noyau 2.66) ============
    Page d'accueil hors ligne (AMProg_atelier.html ouverte depuis un fichier) : compare sa version (MAJ_VER) à AMProg_version.json du dépôt
    GitHub public amprog-dev/AMProg-atelier (MAJ_SRC, copie de dist/atelier poussée à chaque version, noyau 2.67 ; écrit par build.py : version, date, liste et taille des fichiers du kit).

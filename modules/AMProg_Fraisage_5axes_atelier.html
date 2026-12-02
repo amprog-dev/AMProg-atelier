@@ -904,7 +904,7 @@ table.t tr.plon td{background:var(--acc-soft)}
             <label><input type="checkbox" id="cNum"> Numéroter N</label>
             <label title="Liste des opérations en en-tête et saut vers l’opération choisie (reprise après casse d’outil, second montage…)"><input type="checkbox" id="cJump"> Départ à une op.</label>
             <label title="Cercle, arc, ligne et grille de trous : G70 / G71 / G72 (Haas), HOLES2 / HOLES1 / CYCLE801 (Sinumerik), CYCL DEF 220 / 221 (Heidenhain) au lieu d’écrire chaque trou. Fanuc : trous toujours écrits."><input type="checkbox" id="cPat"> Motifs natifs</label>
-            <label title="Poches, rainures, surfaçage et contours par les cycles de la commande : POCKET3, POCKET4, CYCLE61, CYCLE72 (Sinumerik) ; cycles 251, 252, 253, 232, 25 (Heidenhain) ; G150 et G13 (Haas). Fanuc : pas de cycle en ISO standard. La simulation garde les trajectoires calculées."><input type="checkbox" id="cCyc"> Cycles natifs</label>
+            <label title="Poches, rainures, surfaçage et contours par les cycles de la commande : POCKET3, POCKET4, CYCLE61, CYCLE72 (Sinumerik) ; cycles 251, 252, 253, 232, 25 (Heidenhain) ; G150 et G13 (Haas). Fanuc : pas de cycle en ISO standard. Cochée d’office sur Sinumerik One. La simulation garde les trajectoires calculées."><input type="checkbox" id="cCyc"> Cycles natifs</label>
             <label title="Code CN de la commande, ou fichier APT (CL data) neutre pour un post-processeur externe">Format <select id="cFmt" aria-label="Format du code"><option value="cn">Code CN</option><option value="apt">APT (CL data)</option></select></label>
             <button type="button" id="bCopy" class="primary">Copier le code</button>
             <button type="button" id="bDl" hidden>Télécharger le programme</button>
@@ -8618,7 +8618,7 @@ table.t tr.plon td{background:var(--acc-soft)}
 
 </script>
 <script>
-const CORE_VER='2.74';
+const CORE_VER='2.75';
 const ATELIER_FILE='AMProg_Fraisage_5axes_atelier.html',ATELIER_BUILD='02/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='fraisage',ED_NAME='AMProg Fraisage',ED_OTHER='AMProg Fraisage 3 axes',CTRL_OFF=[];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
@@ -9741,8 +9741,8 @@ const OPS={
     fields:[...HOLES,GR('Taraudage'),N('zTop','Z de la face','mm'),N('depth','Longueur taraudée','mm'),SEL('cyc','Cycle',[['84','Filet à droite (G84 / CYCLE84)'],['74','Filet à gauche (G74 / CYCLE84)']]),RET],
     def:P=>({...holeBase(P),depth:12,cyc:'84'})},
   alesage:{label:'Alésage',group:'Perçage',tools:['alesoir','outil_aleser'],gen:genAles,
-    hint:'Sortie en avance (G85 / CYCLE85) pour l’alésoir. Arrêt broche au fond puis sortie rapide (G86 / CYCLE86). Temporisation au fond (G89 / CYCLE89). Alésage fin avec orientation broche et dégagement (G76 / CYCLE86 avec RPA) : contrôlez le sens du dégagement sur votre tête d’alésage.',
-    fields:[...HOLES,GR('Alésage'),N('zTop','Z de la face','mm'),N('depth','Profondeur','mm'),SEL('cyc','Cycle',[['85','Sortie en avance (G85 / CYCLE85)'],['86','Arrêt broche (G86 / CYCLE86)'],['89','Temporisation (G89 / CYCLE89)'],['76','Alésage fin (G76 / CYCLE86)']]),
+    hint:'Sortie en avance (G85 / CYCLE85) pour l’alésoir. Arrêt broche au fond puis sortie rapide (G86 / CYCLE86). Temporisation au fond (G89 ; CYCLE85 avec arrêt temporisé sur Sinumerik One, qui n’a pas de CYCLE89). Alésage fin avec orientation broche et dégagement (G76 / CYCLE86 avec RPA) : contrôlez le sens du dégagement sur votre tête d’alésage.',
+    fields:[...HOLES,GR('Alésage'),N('zTop','Z de la face','mm'),N('depth','Profondeur','mm'),SEL('cyc','Cycle',[['85','Sortie en avance (G85 / CYCLE85)'],['86','Arrêt broche (G86 / CYCLE86)'],['89','Temporisation (G89 / CYCLE85 + DT)'],['76','Alésage fin (G76 / CYCLE86)']]),
       N('dwell','Temporisation','s',{show:p=>p.cyc==='89'}),N('shift','Dégagement (Q / RPA)','mm',{show:p=>p.cyc==='76'}),RET],
     def:P=>({...holeBase(P),depth:15,cyc:'85',dwell:.5,shift:.2})},
   lamage:{label:'Lamage',group:'Perçage',tools:['fraise_lamer','fraise'],gen:genLam,
@@ -9763,7 +9763,7 @@ const OPS={
 /* surfaçage, rainure droite, trou hélicoïdal : groupe « Finition » propre (formulaires ci-dessus) */
 ['surfacage','rainure','helice'].forEach(k=>{OPS[k].finish=true;});
 /* ============ État du projet ============ */
-const baseP=()=>({ppAx:'+Z',ppRot:0,ppDx:0,ppDy:0,ppDz:0,ppDep:10,ugv:'on',ugvR:25,opjump:true,natpat:true,natcyc:false,fixt:'aucun',vAx:'Y',vH:40,vDep:10,vL:150,vE:20,mSer:'ext',mD:160,mH:70,mJh:25,mJl:30,mJw:20,mDep:15,mAng:90,mDi:30,clamps:[],notes:'',mach:0,num:1001,name:'PIECE',mat:'alu',stockType:'bloc',sx:120,sy:80,sz:20,cd:80,stockRows:null,origin:'bg',oref:'bg',odx:10,ody:10,wcs:'G54',zs:50,za:2,maxS:6000,cool:'M08',plunge:30,rapid:15000,nums:false});
+const baseP=()=>({ppAx:'+Z',ppRot:0,ppDx:0,ppDy:0,ppDz:0,ppDep:10,ugv:'on',ugvR:25,opjump:true,natpat:true,natcyc:null,ncv:1,fixt:'aucun',vAx:'Y',vH:40,vDep:10,vL:150,vE:20,mSer:'ext',mD:160,mH:70,mJh:25,mJl:30,mJw:20,mDep:15,mAng:90,mDi:30,clamps:[],notes:'',mach:0,num:1001,name:'PIECE',mat:'alu',stockType:'bloc',sx:120,sy:80,sz:20,cd:80,stockRows:null,origin:'bg',oref:'bg',odx:10,ody:10,wcs:'G54',zs:50,za:2,maxS:6000,cool:'M08',plunge:30,rapid:15000,nums:false});
 const TXK=['rows','ep','dn','rq']; /* paramètres de forme des outils spéciaux (ops2.js) */
 function mkTool(t,type,d,extra){const k=TT[type],tl={t,type,d,z:k.z,vc:0,f:0,pitch:k.pitch||0,angle:k.angle||0,tip:k.tip||0,name:`${k.label} Ø${num(d)}`};TXK.forEach(x=>{if(k[x]!==undefined)tl[x]=k[x];});return Object.assign(tl,extra);}
 function applyCond(tool,mat){const c=condOf(tool,mat);if(c){tool.vc=c[0];if(c[1]!==undefined)tool.f=c[1];}}
@@ -9806,6 +9806,8 @@ const ctrlName=M=>{M=M||curMach();return M.ctrl==='heidenhain'?'Heidenhain '+(TN
 const isISO=c=>c==='haas'||c==='fanuc'; /* code G type Fanuc, commentaires entre parenthèses */
 const machOf=P=>state.machines[+(P||state.P).mach||0]||state.machines[0];
 const curMach=()=>machOf(state.P);
+/* (2.75) case « Cycles natifs » : null = automatique, cochée sur Sinumerik One (cycles du constructeur), décochée ailleurs ; true / false = choix du projet */
+const natOn=P=>{P=P||state.P;return P.natcyc===true||(P.natcyc==null&&machOf(P).ctrl==='sinumerik');};
 /* Origine pièce : G54…G59 sur Haas, Fanuc, Sinumerik ; numéro de ligne du tableau des points d'origine (PRESET.PR) sur Heidenhain */
 const isTNC=P=>machOf(P).ctrl==='heidenhain';
 const presetN=P=>{P=P||state.P;const v=parseInt(P.preset,10);return Number.isFinite(v)&&v>=0?v:Math.max(1,(+String(P.wcs||'G54').slice(1)||54)-53);};
@@ -9830,7 +9832,7 @@ function ensurePhases(o){
   else if(Array.isArray(o.machines)&&o.machines.length)o.machines=md.map((d,i)=>{const m={...d,...(o.machines[i]||{})};if(i<2&&m.name===OLDN[i])m.name=d.name;return m;}); /* anciens noms par défaut CN 1 / CN 2 → DMG 65V / DMG 85VL */
   else o.machines=(parcLoad('amfr',MACH_DEF(),MACH_DROP)||MACH_DEF()).map(byCtrl);
   o.machV=2;const haasI=Math.max(0,o.machines.findIndex(m=>m.ctrl==='haas'));
-  o.phases.forEach((ph,i)=>{ph.id=ph.id||uid();ph.name=ph.name||`Phase ${(i+1)*10}`;const had=ph.P&&ph.P.mach!==undefined;ph.P={...baseP(),...(ph.P||{})};if(legacyHaas&&!had)ph.P.mach=haasI;if(!(+ph.P.mach>=0&&+ph.P.mach<o.machines.length))ph.P.mach=0;ph.ops=(ph.ops||[]).map(x=>({...x,id:x.id||uid()}));});
+  o.phases.forEach((ph,i)=>{ph.id=ph.id||uid();ph.name=ph.name||`Phase ${(i+1)*10}`;const had=ph.P&&ph.P.mach!==undefined;if(ph.P&&ph.P.ncv===undefined&&ph.P.natcyc===false)ph.P.natcyc=null;ph.P={...baseP(),...(ph.P||{})};if(legacyHaas&&!had)ph.P.mach=haasI;if(!(+ph.P.mach>=0&&+ph.P.mach<o.machines.length))ph.P.mach=0;ph.ops=(ph.ops||[]).map(x=>({...x,id:x.id||uid()}));});
   o.cur=Math.min(Math.max(0,o.cur|0),o.phases.length-1);const ph=o.phases[o.cur];o.P=ph.P;o.ops=ph.ops;
   if(!o.sel||o.sel.k!=='op'||!ph.ops.some(x=>x.id===o.sel.id))o.sel=ph.ops[0]?{k:'op',id:ph.ops[0].id}:{k:'none'};
   return o;}
@@ -10023,14 +10025,14 @@ const NATC={
 const NATOPS=['surfacage','poche_rect','poche_circ','poche_libre','rainure','contour_rect','contour_cercle','contour_libre'];
 /* texte d'info affiché dans le formulaire de l'opération */
 function natInfo(type){const P=state.P,M=curMach(),nm=(NATC[M.ctrl]||{})[type];
-  if(P.natcyc!==true)return nm?`Cycle natif possible sur ${esc(M.name)} : <b>${esc(nm)}</b> (case « Cycles natifs » de l’onglet Code CN). Trajectoires calculées pour l’instant.`:'';
+  if(!natOn(P))return nm?`Cycle natif possible sur ${esc(M.name)} : <b>${esc(nm)}</b> (case « Cycles natifs » de l’onglet Code CN). Trajectoires calculées pour l’instant.`:'';
   if(type==='poche_circ'&&M.ctrl==='haas')return'Cycles natifs : G13 selon le réglage « Programmation (Haas) » ci-dessous.';
   if(nm)return`Cycles natifs : le programme appelle <b>${esc(nm)}</b>. La simulation montre les trajectoires calculées, proches de celles du cycle.`;
   return`Cycles natifs : ${esc(ctrlName(M))} n’a pas de cycle pour cette opération${M.ctrl==='fanuc'?' en ISO standard (cycles de poche et de surfaçage seulement avec l’option Manual Guide i)':''} : trajectoires calculées.`;}
 const chainArea=g=>areaOf(gPts(g));
 const chainCCW=g=>chainArea(g)<0?rev(g):g;
 /* description de l'usinage pour le post-processeur ; null = trajectoires calculées */
-function natSpec(op,pt,g,M,warn){const P=state.P;if(P.natcyc!==true)return null;if(pt.p&&pt.p.zmode==='helice')return null;const nm=(NATC[M.ctrl]||{})[op.type];if(!nm||nm==='G13')return null;
+function natSpec(op,pt,g,M,warn){const P=state.P;if(!natOn(P))return null;if(pt.p&&pt.p.zmode==='helice')return null;const nm=(NATC[M.ctrl]||{})[op.type];if(!nm||nm==='G13')return null;
   if(nm==='G150'&&pt.p._mode){if(pt.p._mode==='rough')warn('Cycle G150 : ébauche et finition séparées (autre outil ou autres conditions de coupe en finition), trajectoires calculées.');return null;}
   const p=pt.p,c=pt.c,r=c.r,zTop=+p.zTop||0,depth=+p.depth||0;
   const b={k:op.type,cyc:nm,mode:p._mode||'',T:pt.T.t,D:2*r,F:+c.F,Fp:+c.Fp,S:pt.sf.S,za:+c.za,zs:+c.zs,zTop,depth,step:Math.min(depth,+p.step||depth)||depth,
@@ -10408,7 +10410,7 @@ function heidPost(src,ranges){
 /* ============ Post-processeur Siemens Sinumerik One ============
    Le calcul des trajectoires produit un programme interne neutre (mots ISO), utilisé par la simulation ;
    ce post le traduit en syntaxe Sinumerik : commentaires « ; », MSG, T / M6 / D1, CYCLE832,
-   cycles de perçage CYCLE81 à CYCLE89 en appel modal MCALL, CR=, SUPA. */
+   cycles de perçage CYCLE81 à CYCLE86 en appel modal MCALL (G89 → CYCLE85 avec DT), CR=, SUPA. */
 /* Sinumerik Operate : brut de la simulation sur la commande (WORKPIECE), d'après les programmes écrits par Operate / SinuTrain :
    bloc  WORKPIECE(,"",,"BOX",112,ZA,ZI,-80,X0,Y0,X1,Y1)   ZA dessus, ZI dessous (absolus), coins X0 Y0 / X1 Y1 dans l'origine pièce
    rond  WORKPIECE(,,,"CYLINDER",0,ZA,ZI,-80,D)            cylindre centré sur X0 Y0
@@ -10472,7 +10474,7 @@ function sinuPost(src,ranges){
       else if(code===85)call=`CYCLE85(${base},,0,${F3(w.F)},${F3(w.F)})`;
       else if(code===86)call=`CYCLE86(${base},,0,3,0,0,0,0)`;
       else if(code===76)call=`CYCLE86(${base},,0,3,${F3(-(w.Q||0))},0,0,0)`;
-      else if(code===89)call=`CYCLE89(${base},,${F3(w.P||0)})`;
+      else if(code===89)call=`CYCLE85(${base},,${F3(w.P||0)},${F3(w.F)},${F3(w.F)})`; /* (2.75) pas de CYCLE89 sur Sinumerik One : CYCLE85 avec arrêt temporisé DT */
       else call=`; CYCLE G${code} NON TRADUIT`;
       if(code!==84&&code!==74)W(`F${F3(w.F)}`);
       W('MCALL '+call);
@@ -11196,7 +11198,7 @@ function renderOut(){
   ergoOut(allW);
   {const rg0=sel.k==='op'?GEN.ranges[sel.id]:null;$('#codeMini').innerHTML=rg0?GEN.lines.slice(rg0[0],rg0[1]+1).map(l=>`<span class="cl">${hl(l)}</span>`).join(''):'<span class="cl">(sélectionnez une opération)</span>';}
   {const fm=$('#cFmt');if(fm)fm.value=SHOWAPT?'apt':'cn';const pt=$('#progTtl');}
-  $('#cNum').checked=!!state.P.nums;$('#cJump').checked=state.P.opjump!==false;$('#cPat').checked=state.P.natpat!==false;$('#cCyc').checked=state.P.natcyc===true;const pt=$('#progTtl');if(pt)pt.textContent=SHOWAPT?'APT (CL data)':ctrlName();const pn=$('#progNm');if(pn)pn.textContent=(SHOWAPT?codeFile():progFile())+' · '+curMach().name;}
+  $('#cNum').checked=!!state.P.nums;$('#cJump').checked=state.P.opjump!==false;$('#cPat').checked=state.P.natpat!==false;$('#cCyc').checked=natOn();const pt=$('#progTtl');if(pt)pt.textContent=SHOWAPT?'APT (CL data)':ctrlName();const pn=$('#progNm');if(pn)pn.textContent=(SHOWAPT?codeFile():progFile())+' · '+curMach().name;}
 function scrollToOp(){const rg=state.sel.k==='op'?curCode().ranges[state.sel.id]:null;if(!rg)return;const el=$('#code').children[rg[0]];if(el){const box=$('#code');box.scrollTop=el.offsetTop-box.offsetTop-8;}}
 
 let tmr=null;
@@ -15522,7 +15524,7 @@ function apPlan(c,g,comp,ra,ap,left){const{S,E}=g,closed=chainClosed(g),nr=v=>le
   return{ty,rt,I,O,ov,Pe,tE,nE,n0,t0,rI,rO,LI,LO,closed};}
 const apMove=(from,m,z)=>(m.t==='L'?'G01 '+XY(...m.p):'G0'+m.dir+' '+XY(...m.p)+' '+IJ(m.c[0]-from[0],m.c[1]-from[1]))+(z!=null?' Z'+fmt(z):'');
 /* repères pour les cycles natifs de la commande (null = trajectoires calculées) */
-function apNat(c,X,comp,za,z,zTop){const P=c.P||{};if(P.natcyc!==true||comp==='G40')return{};const rl=comp==='G41'?'RL':'RR',o={};
+function apNat(c,X,comp,za,z,zTop){const P=c.P||{};if(!(typeof natOn==='function'?natOn(P):P.natcyc===true)||comp==='G40')return{};const rl=comp==='G41'?'RL':'RR',o={};
   if(c.ctrl==='heidenhain'){
     const ki={arc:'CT',larc:'LCT',perp:'LN',tan:'LT'}[X.ty],ko={arc:'CT',larc:'LCT',perp:'LN',tan:'LT'}[X.rt];
     if(ki)o.i={k:ki,x:X.I.mv[X.I.mv.length-1].p,len:X.LI,r:X.rI,cca:c.ap&&String(c.ap.aang)==='180'?180:90,rl};
@@ -15834,7 +15836,7 @@ APP.ergo={
       const a=apOpts(p),nm=t=>((AP_T.find(x=>x[0]===t)||[0,t==='z'?'dégagement en Z':t])[1]).split(' (')[0].toLowerCase(),arc=t=>AP_ARC.includes(t);
       return[nm(a.t)+(arc(a.t)?` ${a.ang}°`:'')+(arc(a.t)||arc(a.rt)?(+p.ra>0?` R${num(+p.ra)}`:' R auto'):''),p.retr&&p.retr!=='same'?'retrait '+nm(a.rt):'',a.ovl>0?`recouvrement ${num(a.ovl)}`:'',a.ep!=='debut'?'point d’entrée '+(a.ep==='auto'?'auto':'donné'):''].filter(Boolean).join(' · ');}
     if(cat==='ret')return String(p.ret)==='98'?'G98 · plan initial':'G99 · plan R';
-    if(cat==='nat'){const nm=(NATC[curMach().ctrl]||{})[op.type];return state.P.natcyc===true?(nm?'programme : '+nm:'trajectoires calculées'):(nm?nm+' possible · trajectoires calculées':'trajectoires calculées');}
+    if(cat==='nat'){const nm=(NATC[curMach().ctrl]||{})[op.type];return natOn()?(nm?'programme : '+nm:'trajectoires calculées'):(nm?nm+' possible · trajectoires calculées':'trajectoires calculées');}
     if(cat==='cpt')return p.svar!==''&&p.svar!=null?String(p.svar):'par défaut';
     if(cat==='cond'){const T=toolOf(op);if(!T)return'';const c=toolSF(T,op),imp=+p.S>0||+p.F>0;const fs=finSame(op,OPS[op.type])?finSF(T,op):null;return`S${c.S} · F${num(c.F)} · ${imp?'imposées':'automatiques'}${fs?` · finition S${fs.S} · F${num(fs.F)}`:''}`;}
     return'';},

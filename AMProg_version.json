@@ -1,5 +1,5 @@
 {
- "version": "2.74",
+ "version": "2.75",
  "date": "02/12/2026",
  "files": [
   {
@@ -8,11 +8,11 @@
   },
   {
    "path": "modules/AMProg_Fraisage_5axes_atelier.html",
-   "size": 2274073
+   "size": 2274652
   },
   {
    "path": "modules/AMProg_Tournage_4axes_atelier.html",
-   "size": 2175488
+   "size": 2176052
   },
   {
    "path": "modules/AMProg_Cinematique_atelier.html",
@@ -24,7 +24,7 @@
   },
   {
    "path": "modules/AMProg_Aide.html",
-   "size": 295640
+   "size": 295899
   },
   {
    "path": "modules/AMProg_Compare.html",
@@ -32,7 +32,7 @@
   },
   {
    "path": "AMProg_Nouveautes.txt",
-   "size": 18660
+   "size": 19414
   }
  ]
 }
