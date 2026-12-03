@@ -36,7 +36,7 @@
   --cond:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
   --body:"IBM Plex Sans",system-ui,sans-serif;--disp:var(--cond);--disp-tt:none;--disp-ls:.01em;
-  --on-acc:#1B1206;--sim-feed:#1FAE55;--sim-rap:#E5484D;--glow:none;--btn-glow:none;--deco:none;--deco-size:auto;--radius:6px;
+  --on-acc:#1B1206;--sim-feed:#1FAE55;--sim-rap:#E5484D;--sim-g41:#2F7FE8;--sim-g42:#C24BE0;--glow:none;--btn-glow:none;--deco:none;--deco-size:auto;--radius:6px;
   --stripe:repeating-linear-gradient(135deg,var(--acc) 0 9px,transparent 9px 18px);--stripe-h:4px;
   --cad-bg:#0E1920;--cad-grid:#132430;--cad-major:#1B3142;--cad-axis:#3C5A6E;--cad-stock:#4A687C;--cad-raw:#3D5566;--cad-line:#F2B04A;--cad-sel:#7FC4E8;--cad-vtx:#CFE0EA;
   --cad-start:#6BC592;--cad-snap:#6BE0B8;--cad-band:#E6EEF3;--cad-txt:#8FA6B4;--cad-box:#1D3344;--cad-cross:rgba(207,224,234,.35);--cad-ref:#5C7A8C;
@@ -141,6 +141,8 @@ table.t td.calc{font:500 12.5px var(--mono);color:var(--acc-ink)}
 .legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--sim-feed);vertical-align:middle;margin-right:4px}
 .legend i.r{border-top:2px dashed var(--sim-rap)}
 .legend i.s{border-top:4px solid var(--sim-feed)}
+.legend i.g41{border-top-color:var(--sim-g41)}
+.legend i.g42{border-top-color:var(--sim-g42)}
 .simctl{display:flex;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line2)}
 .simctl input[type=range]{flex:1;accent-color:var(--acc)}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line2)}
@@ -885,7 +887,7 @@ table.t tr.plon td{background:var(--acc-soft)}
             <div class="seg" data-viewer="big"><button type="button" data-v="3d" class="on">3D</button><button type="button" data-v="xy">Dessus XY</button><button type="button" data-v="xz">Face XZ</button><button type="button" data-v="yz">Côté YZ</button></div></div>
           </div>
           <div class="cvwrap big"><canvas id="cv" aria-label="Simulation 3D des trajectoires"></canvas>
-            <div class="legend"><span><i></i>Travail G01 G02 G03</span><span><i class="r"></i>Rapide G00</span><span><i class="s"></i>Opération sélectionnée</span></div>
+            <div class="legend"><span><i></i>Travail G01 G02 G03</span><span><i class="g41"></i>Correction G41</span><span><i class="g42"></i>Correction G42</span><span><i class="r"></i>Rapide G00</span><span><i class="s"></i>Opération sélectionnée</span></div>
             <div class="ovhint">Glisser : tourner · Maj ou clic droit : déplacer · molette : zoom · double-clic : recadrer</div></div>
           <div class="simctl"><button type="button" id="bPlay">▶ Lecture</button><input type="range" id="prog" min="0" max="1000" step="0.1" value="1000" aria-label="Avancement de la simulation (temps machine)">
             <label class="spd" title="Vitesse de lecture (touches + et −)">Vitesse <input type="range" id="speed" min="0" max="7" step="1" value="5" aria-label="Vitesse de simulation" aria-valuetext="×3"><output id="spdV" for="speed">×3</output></label></div>
@@ -8618,7 +8620,7 @@ table.t tr.plon td{background:var(--acc-soft)}
 
 </script>
 <script>
-const CORE_VER='2.78';
+const CORE_VER='2.79';
 const ATELIER_FILE='AMProg_Fraisage_5axes_atelier.html',ATELIER_BUILD='03/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='fraisage',ED_NAME='AMProg Fraisage',ED_OTHER='AMProg Fraisage 3 axes',CTRL_OFF=[];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
@@ -10505,21 +10507,21 @@ function backplot(){
     else if(t.type==='fraise_qdr'&&+t.rq>0)tsh[t.t]={qdr:[Math.max(0,(+t.d||0)/2-(+t.rq)),+t.rq]};
     else if(t.type==='fraise_boule'&&+t.d>0)tsh[t.t]={ball:(+t.d)/2};});
   // x,y,z : position réelle du centre outil ; qx,qy,qz : position programmée (différente pendant G41 / G42)
-  let x=0,y=0,z=+state.P.zs,qx=0,qy=0,qz=z,mot=0,abs=true,cyc=0,R=0,CZ=0,ret=99,initZ=z,F=1000,T=0,op=-1,started=false,comp=0,compR=0,compOp=-1,buf=[];
+  let x=0,y=0,z=+state.P.zs,qx=0,qy=0,qz=z,mot=0,abs=true,cyc=0,R=0,CZ=0,ret=99,initZ=z,F=1000,T=0,op=-1,started=false,comp=0,compR=0,compOp=-1,buf=[],cpT=0;
   const segs=[],holes=[],CYC=[73,74,76,81,82,83,84,85,86,89];COMPERR=[];
   let TRF=null; /* plan incliné actif : coordonnées programmées dans le plan, segments dans le repère pièce */
   let LI=-1; /* ligne du programme interne (GEN.iso) en cours : lien code ↔ simulation */
-  const add=(x1,y1,z1,k)=>{if(started&&(x1!==x||y1!==y||z1!==z))segs.push(TRF?{a:TRF.fw([x,y,z]),b:TRF.fw([x1,y1,z1]),k,op,F,r:tr[T]||0,sh:null,shT:tsh[T]&&tsh[T].tan?tsh[T]:null,t:T,tilt:TRF.ax,li:LI}:{a:[x,y,z],b:[x1,y1,z1],k,op,F,r:tr[T]||0,sh:tsh[T]||null,t:T,li:LI});x=x1;y=y1;z=z1;started=true;};
+  const add=(x1,y1,z1,k)=>{if(started&&(x1!==x||y1!==y||z1!==z))segs.push(TRF?{a:TRF.fw([x,y,z]),b:TRF.fw([x1,y1,z1]),k,op,F,r:tr[T]||0,sh:null,shT:tsh[T]&&tsh[T].tan?tsh[T]:null,t:T,tilt:TRF.ax,li:LI,...(cpT&&k!=='rapid'?{cp:cpT}:{})}:{a:[x,y,z],b:[x1,y1,z1],k,op,F,r:tr[T]||0,sh:tsh[T]||null,t:T,li:LI,...(cpT&&k!=='rapid'?{cp:cpT}:{})});x=x1;y=y1;z=z1;started=true;};
   const arcTo=(p0,cx,cy,dir,p1,z0,z1,k)=>{const rad=Math.hypot(p0[0]-cx,p0[1]-cy),a0=Math.atan2(p0[1]-cy,p0[0]-cx),a1=Math.atan2(p1[1]-cy,p1[0]-cx);let sw=a1-a0;
     if(dir===3){if(sw<=1e-9)sw+=2*Math.PI;}else{if(sw>=-1e-9)sw-=2*Math.PI;}
     const n=Math.min(400,Math.max(8,Math.ceil(Math.abs(sw)*rad/.8)));for(let m=1;m<=n;m++){const a=a0+sw*m/n;add(m===n?p1[0]:cx+rad*Math.cos(a),m===n?p1[1]:cy+rad*Math.sin(a),z0+(z1-z0)*m/n,k);}};
   // fin de correction : trajectoire centre outil = profil programmé décalé du rayon, du côté G41 (gauche) ou G42 (droite)
-  const flush=(endP,endZ)=>{const left=comp===41,d=compR,zc=buf.length?buf[buf.length-1].z1:z,chain=buf.slice(1).filter(e=>dist(e.a,e.b)>1e-7||e.t==='A');
+  const flush=(endP,endZ)=>{cpT=comp;const left=comp===41,d=compR,zc=buf.length?buf[buf.length-1].z1:z,chain=buf.slice(1).filter(e=>dist(e.a,e.b)>1e-7||e.t==='A');
     let g=null;if(chain.length&&d>0){g=offsetChainSim(chain,d,left);const m=g.err||(g.over>0?`un rayon concave du profil est plus petit que le rayon de l’outil R${num(r3(d))}`:'');if(m&&!COMPERR.some(c=>c.i===compOp))COMPERR.push({i:compOp,m});if(g.err)g=null;}
     /* Z de chaque élément décalé : celui de l'élément programmé correspondant (contournage hélicoïdal) ; raccords de coin à plat */
     if(g){let zq=chain[0].z0;add(g.S[0],g.S[1],zq,'feed');let p=g.S;g.E.forEach(e=>{const o=e.idx!=null?chain[e.idx]:null,za=o?o.z0:zq,zb=o?o.z1:zq;if(Math.abs(z-za)>1e-9)add(x,y,za,'feed');if(e.t==='L')add(e.x,e.y,zb,'feed');else arcTo(p,e.cx,e.cy,e.dir,[e.x,e.y],za,zb,'feed');p=[e.x,e.y];zq=zb;});}
     else{buf.forEach(e=>{if(e.t==='L')add(e.b[0],e.b[1],e.z1,'feed');else arcTo(e.a,e.cx,e.cy,e.dir,e.b,e.z0,e.z1,'feed');});}
-    if(endP)add(endP[0],endP[1],endZ,'feed');buf=[];comp=0;};
+    cpT=0;if(endP)add(endP[0],endP[1],endZ,'feed');buf=[];comp=0;};
   for(let raw of GEN.iso){LI++;
     if(raw.charAt(0)==='\u0004'||raw.charAt(0)==='\u0005')continue;
     if(raw.startsWith('\u0002PLN ')||raw==='\u0002PLE'){if(comp)flush(null);const toP=TRF?v=>TRF.fw(v):v=>v;let pw=toP([x,y,z]),pq=toP([qx,qy,qz]);const uOld=TRF?TRF.ax:[0,0,1];TRF=raw==='\u0002PLE'?null:planeTr(JSON.parse(raw.slice(5)));
@@ -10940,18 +10942,20 @@ class Viewer{
     if(FB.length&&!useGL&&!solo)drawFix2D(g,this,S,FB);
     if(MMG)MMG.over();
     // trajectoires
-    const cFeed=col('--sim-feed'),cRap=col('--sim-rap'),cSel=col('--acc');g.lineCap='round';
-    const pass=(want)=>{g.beginPath();const one=q=>{if(HIDE.has(q.op)||(solo&&q.op!==selI))return;const k=q.k==='rapid'?'rapid':q.op===selI?'sel':'feed';if(k!==want)return;const a=S(q.a),c=S(q.b);g.moveTo(...a);g.lineTo(...c);};
+    const cFeed=col('--sim-feed'),cRap=col('--sim-rap'),cSel=col('--acc'),c41=col('--sim-g41'),c42=col('--sim-g42');g.lineCap='round';
+    /* sorte de tracé : rapide, travail, travail en correction G41 / G42 (couleurs propres), préfixe s pour l'opération sélectionnée (trait épais) */
+    const pk=q=>q.k==='rapid'?'rapid':(q.op===selI?'s':'')+(q.cp===41?'g41':q.cp===42?'g42':'feed'),KALL=['rapid','feed','g41','g42','sfeed','sg41','sg42'];
+    const pass=(want)=>{g.beginPath();const one=q=>{if(HIDE.has(q.op)||(solo&&q.op!==selI))return;const k=pk(q);if(k!==want)return;const a=S(q.a),c=S(q.b);g.moveTo(...a);g.lineTo(...c);};
       for(let i=0;i<pathN;i++)one(SEGS[i]);if(sp.f>0&&tq&&this.full)one(tq);g.stroke();};
-    if(SHOWPATHS||!useMat){const fa=useMat?.35:1,ST={rapid:[[4,4],1.3,cRap,Math.max(.6,fa)],feed:[[],1.3,cFeed,(selI>=0?.5:1)*fa],sel:[[],2.8,cFeed,useMat?.9:1]},K=SHOWRAP?['rapid','feed','sel']:['feed','sel'];
+    if(SHOWPATHS||!useMat){const fa=useMat?.35:1,fo=(selI>=0?.5:1)*fa,so=useMat?.9:1,ST={rapid:[[4,4],1.3,cRap,Math.max(.6,fa)],feed:[[],1.3,cFeed,fo],g41:[[],1.6,c41,fo],g42:[[],1.6,c42,fo],sfeed:[[],2.8,cFeed,so],sg41:[[],2.8,c41,so],sg42:[[],2.8,c42,so]},K=SHOWRAP?KALL:KALL.slice(1);
       if(this.full){/* lecture : trajectoires faites dessinées une fois dans des calques opaques (un par sorte), complétées image après image tant que la vue ne bouge pas ;
           l'opacité est appliquée au report du calque, comme pour un tracé d'un seul tenant */
-        const L=this.PL||(this.PL={n:0,key:'',c:{}}),key=[W,H,dpr,this.mode,this.yaw,this.el,this.z,this.px,this.py,pc[0],pc[1],sc,selI,solo,[...HIDE].join(','),MATV,cFeed,cRap].join('|');
-        if(L.key!==key||count<L.n){L.key=key;L.n=0;for(const k of['rapid','feed','sel']){const c=L.c[k]||(L.c[k]=document.createElement('canvas'));c.width=cv.width;c.height=cv.height;}}
-        if(count>L.n){for(const k of['rapid','feed','sel']){const x=L.c[k].getContext('2d'),[ds,lw,sc_]=ST[k];x.setTransform(dpr,0,0,dpr,0,0);x.lineCap='round';x.setLineDash(ds);x.lineWidth=lw;x.strokeStyle=sc_;x.beginPath();
-            for(let i=L.n;i<count;i++){const q=SEGS[i];if(HIDE.has(q.op)||(solo&&q.op!==selI))continue;if((q.k==='rapid'?'rapid':q.op===selI?'sel':'feed')!==k)continue;const a=S(q.a),c=S(q.b);x.moveTo(a[0],a[1]);x.lineTo(c[0],c[1]);}x.stroke();}L.n=count;}
+        const L=this.PL||(this.PL={n:0,key:'',c:{}}),key=[W,H,dpr,this.mode,this.yaw,this.el,this.z,this.px,this.py,pc[0],pc[1],sc,selI,solo,[...HIDE].join(','),MATV,cFeed,cRap,c41,c42].join('|');
+        if(L.key!==key||count<L.n){L.key=key;L.n=0;for(const k of KALL){const c=L.c[k]||(L.c[k]=document.createElement('canvas'));c.width=cv.width;c.height=cv.height;}}
+        if(count>L.n){for(const k of KALL){const x=L.c[k].getContext('2d'),[ds,lw,sc_]=ST[k];x.setTransform(dpr,0,0,dpr,0,0);x.lineCap='round';x.setLineDash(ds);x.lineWidth=lw;x.strokeStyle=sc_;x.beginPath();
+            for(let i=L.n;i<count;i++){const q=SEGS[i];if(HIDE.has(q.op)||(solo&&q.op!==selI))continue;if(pk(q)!==k)continue;const a=S(q.a),c=S(q.b);x.moveTo(a[0],a[1]);x.lineTo(c[0],c[1]);}x.stroke();}L.n=count;}
         for(const k of K){g.globalAlpha=ST[k][3];g.drawImage(L.c[k],0,0,W,H);}
-        if(sp.f>0&&tq)for(const k of K){const[ds,lw,sc_,al]=ST[k];g.setLineDash(ds);g.lineWidth=lw;g.strokeStyle=sc_;g.globalAlpha=al;g.beginPath();const one=q=>{if(HIDE.has(q.op)||(solo&&q.op!==selI))return;if((q.k==='rapid'?'rapid':q.op===selI?'sel':'feed')!==k)return;const a=S(q.a),c=S(q.b);g.moveTo(...a);g.lineTo(...c);};one(tq);g.stroke();}
+        if(sp.f>0&&tq)for(const k of K){const[ds,lw,sc_,al]=ST[k];g.setLineDash(ds);g.lineWidth=lw;g.strokeStyle=sc_;g.globalAlpha=al;g.beginPath();const one=q=>{if(HIDE.has(q.op)||(solo&&q.op!==selI))return;if(pk(q)!==k)return;const a=S(q.a),c=S(q.b);g.moveTo(...a);g.lineTo(...c);};one(tq);g.stroke();}
         g.setLineDash([]);g.globalAlpha=1;}
       else{for(const k of K){const[ds,lw,sc_,al]=ST[k];g.setLineDash(ds);g.lineWidth=lw;g.strokeStyle=sc_;g.globalAlpha=al;pass(k);}g.setLineDash([]);g.globalAlpha=1;}}
     [...CRASH,...COLL].forEach(cr=>{if(HIDE.has(cr.i)||(solo&&cr.i!==selI))return;const p=S([cr.x,cr.y,cr.z]);g.strokeStyle='#E5484D';g.lineWidth=2.5;g.beginPath();g.moveTo(p[0]-7,p[1]-7);g.lineTo(p[0]+7,p[1]+7);g.moveTo(p[0]+7,p[1]-7);g.lineTo(p[0]-7,p[1]+7);g.stroke();});
@@ -17045,8 +17049,8 @@ async function msEnsure(){const M=curMach(),key=M.amk&&M.amk.key||'';if(key===MS
 /* trajectoires et brut, portés par le corps de la table */
 function msBuild(){const S=MS.S,P=state.P,b=stockB(P),[zb,zt]=stockZ(P),iP=S.iP;S.place([(b[0]+b[2])/2,(b[1]+b[3])/2,zb],{h:+P.mkH||0});
   MS.run=S.run(SEGS,msLen);const pos=[],col=[],bod=[],cs=getComputedStyle(document.documentElement),hx=k=>{const c=(cs.getPropertyValue(k).trim()||'#888888');return[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)||0);};
-  const cf=hx('--sim-feed'),cr=hx('--sim-rap');
-  SEGS.forEach(q=>{const c=q.k==='rapid'?cr:cf;pos.push(...S.pl(q.a),...S.pl(q.b));col.push(...c,255,...c,255);bod.push(iP,iP);});
+  const cf=hx('--sim-feed'),cr=hx('--sim-rap'),c41=hx('--sim-g41'),c42=hx('--sim-g42');
+  SEGS.forEach(q=>{const c=q.k==='rapid'?cr:q.cp===41?c41:q.cp===42?c42:cf;pos.push(...S.pl(q.a),...S.pl(q.b));col.push(...c,255,...c,255);bod.push(iP,iP);});
   MS.V.set('path',pos,col,bod,'line');
   const tp=[],X=[b[0],b[2]],Y=[b[1],b[3]],Z=[zb,zt],C=(i,j,k)=>S.pl([X[i],Y[j],Z[k]]);
   [[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],[[0,0,1],[0,1,1],[1,1,1],[1,0,1]],[[0,0,0],[0,0,1],[1,0,1],[1,0,0]],[[0,1,0],[1,1,0],[1,1,1],[0,1,1]],[[0,0,0],[0,1,0],[0,1,1],[0,0,1]],[[1,0,0],[1,0,1],[1,1,1],[1,1,0]]]

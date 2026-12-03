@@ -36,7 +36,7 @@
   --cond:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
   --body:"IBM Plex Sans",system-ui,sans-serif;--disp:var(--cond);--disp-tt:none;--disp-ls:.01em;
-  --on-acc:#1B1206;--sim-feed:#1FAE55;--sim-rap:#E5484D;--glow:none;--btn-glow:none;--deco:none;--deco-size:auto;--radius:6px;
+  --on-acc:#1B1206;--sim-feed:#1FAE55;--sim-rap:#E5484D;--sim-g41:#2F7FE8;--sim-g42:#C24BE0;--glow:none;--btn-glow:none;--deco:none;--deco-size:auto;--radius:6px;
   --stripe:repeating-linear-gradient(135deg,var(--acc) 0 9px,transparent 9px 18px);--stripe-h:4px;
   --cad-bg:#0E1920;--cad-grid:#132430;--cad-major:#1B3142;--cad-axis:#3C5A6E;--cad-stock:#4A687C;--cad-raw:#3D5566;--cad-line:#F2B04A;--cad-sel:#7FC4E8;--cad-vtx:#CFE0EA;
   --cad-start:#6BC592;--cad-snap:#6BE0B8;--cad-band:#E6EEF3;--cad-txt:#8FA6B4;--cad-box:#1D3344;--cad-cross:rgba(207,224,234,.35);--cad-ref:#5C7A8C;
@@ -141,6 +141,8 @@ table.t td.calc{font:500 12.5px var(--mono);color:var(--acc-ink)}
 .legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--sim-feed);vertical-align:middle;margin-right:4px}
 .legend i.r{border-top:2px dashed var(--sim-rap)}
 .legend i.s{border-top:4px solid var(--sim-feed)}
+.legend i.g41{border-top-color:var(--sim-g41)}
+.legend i.g42{border-top-color:var(--sim-g42)}
 .simctl{display:flex;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line2)}
 .simctl input[type=range]{flex:1;accent-color:var(--acc)}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line2)}
@@ -835,7 +837,7 @@ td.calc small{display:block;font:11px var(--mono);color:var(--muted);white-space
             <div class="seg" data-viewer="big"><button type="button" data-v="coupe" class="on">Coupe XZ</button><button type="button" data-v="3d">3D</button><button type="button" data-v="axec" class="xpf" title="Usinages à l’axe C : face et développé du cylindre">Axe C</button></div></div>
           </div>
           <div class="cvwrap big"><canvas id="cv" aria-label="Simulation du tournage"></canvas>
-            <div class="legend"><span><i></i>Travail G1 G2 G3</span><span><i class="r"></i>Rapide G0</span><span><i class="s"></i>Opération sélectionnée</span></div>
+            <div class="legend"><span><i></i>Travail G1 G2 G3</span><span><i class="g41"></i>Correction G41</span><span><i class="g42"></i>Correction G42</span><span><i class="r"></i>Rapide G0</span><span><i class="s"></i>Opération sélectionnée</span></div>
             <div class="ovhint">Coupe : glisser pour déplacer · 3D : glisser pour tourner, Maj pour déplacer · molette : zoom · double-clic : recadrer</div></div>
           <div class="simctl"><button type="button" id="bPlay">▶ Lecture</button><input type="range" id="prog" min="0" max="1000" step="0.1" value="1000" aria-label="Avancement de la simulation (temps machine)">
             <label class="spd" title="Vitesse de lecture (touches + et −)">Vitesse <input type="range" id="speed" min="0" max="7" step="1" value="5" aria-label="Vitesse de simulation" aria-valuetext="×3"><output id="spdV" for="speed">×3</output></label></div>
@@ -8567,7 +8569,7 @@ td.calc small{display:block;font:11px var(--mono);color:var(--muted);white-space
 
 </script>
 <script>
-const CORE_VER='2.78';
+const CORE_VER='2.79';
 const ATELIER_FILE='AMProg_Tournage_4axes_atelier.html',ATELIER_BUILD='03/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='tournage',ED_NAME='AMProg Tournage',ED_OTHER='AMProg Tournage 2 axes',CTRL_OFF=["fanuc", "mazak"];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
@@ -9999,7 +10001,7 @@ function backplot(){
   for(const raw of GEN.sim){LI++;
     if(raw.charAt(0)==='\u0001')continue;
     if(raw.charAt(0)==='\u0002'){const pe=POL[+raw.slice(5)];if(pe){simSpos(pe.segs,pe.v).forEach(q=>{const a=[q.a[2],Math.hypot(q.a[0],q.a[1])],b=[q.b[2],Math.hypot(q.b[0],q.b[1])];
-      segs.push({a,b,k:q.k,op,T,comp:40,fm:q.fm||1,thr:0,pol:true,li:LI,len:Math.hypot(q.b[0]-q.a[0],q.b[1]-q.a[1],q.b[2]-q.a[2]),a3:q.a,b3:q.b,v:q.v||pe.v,w:q.w||0,u:q.u||(q.v==='ax'?[0,0,1]:null),...(q.ta?{ta:q.ta,tf:q.tf||0}:{}),...(q.spos?{spos:1}:{})});});
+      segs.push({a,b,k:q.k,op,T,comp:40,fm:q.fm||1,thr:0,pol:true,li:LI,len:Math.hypot(q.b[0]-q.a[0],q.b[1]-q.a[1],q.b[2]-q.a[2]),a3:q.a,b3:q.b,v:q.v||pe.v,w:q.w||0,u:q.u||(q.v==='ax'?[0,0,1]:null),...(q.ta?{ta:q.ta,tf:q.tf||0}:{}),...(q.spos?{spos:1}:{}),...(q.cp?{cp:q.cp}:{})});});
       const L_=pe.segs[pe.segs.length-1];if(L_){Z=L_.b[2];X=2*Math.hypot(L_.b[0],L_.b[1]);started=true;}}continue;}
     const mo=raw.match(/^\(OP(\d+)/);if(mo){op=+mo[1]-1;continue;}
     const s=raw.replace(/\([^)]*\)/g,'').toUpperCase().replace(/^N\d+\s*/,'');if(!s.trim()||s.trim().startsWith('%'))continue;
@@ -10426,12 +10428,14 @@ class LView{
       /* axe */
       const A=S([zMin-4,0]),B=S([zMax+4,0]);g.strokeStyle=col('--muted');g.lineWidth=1;g.setLineDash([14,4,2,4]);g.beginPath();g.moveTo(...A);g.lineTo(...B);g.stroke();g.setLineDash([]);}
     /* trajectoires (plan de coupe, demi-plan supérieur) */
-    const cFeed=col('--sim-feed'),cRap=col('--sim-rap'),cSel=col('--acc');g.lineCap='round';
-    const pass=want=>{g.beginPath();const one=q=>{if(HIDE.has(q.op)||(is3&&q.pol&&!SB)||(solo>=0&&q.op!==solo))return;const k=q.k==='rapid'?'rapid':q.op===selI?'sel':'feed';if(k!==want)return;g.moveTo(...S(q.a));g.lineTo(...S(q.b));};
+    const cFeed=col('--sim-feed'),cRap=col('--sim-rap'),cSel=col('--acc'),c41=col('--sim-g41'),c42=col('--sim-g42');g.lineCap='round';
+    /* sorte de tracé : rapide, travail, travail en correction G41 / G42 (rayon de bec en tournage, contour à l'axe C), préfixe s pour l'opération sélectionnée */
+    const pk=q=>{if(q.k==='rapid')return'rapid';const c=q.pol?q.cp:q.comp,s=q.op===selI?'s':'';return c===41?s+'g41':c===42?s+'g42':s?'sel':'feed';};
+    const pass=want=>{g.beginPath();const one=q=>{if(HIDE.has(q.op)||(is3&&q.pol&&!SB)||(solo>=0&&q.op!==solo))return;if(pk(q)!==want)return;g.moveTo(...S(q.a));g.lineTo(...S(q.b));};
       for(let i=0;i<pathN;i++)one(SEGS[i]);if(sp.f>0&&tq&&this.full)one(tq);g.stroke();};
-    if(SHOWPATHS||!M){const fa=M?.55:1;
+    if(SHOWPATHS||!M){const fa=M?.55:1,fo=(selI>=0?.6:1)*fa;
       if(SHOWRAP){g.setLineDash([4,4]);g.lineWidth=1.1;g.strokeStyle=cRap;g.globalAlpha=.75;pass('rapid');}
-      g.setLineDash([]);g.lineWidth=1.2;g.strokeStyle=cFeed;g.globalAlpha=(selI>=0?.6:1)*fa;pass('feed');g.globalAlpha=1;g.lineWidth=2.4;g.strokeStyle=cSel;pass('sel');}
+      g.setLineDash([]);for(const[k,lw,c,al]of[['feed',1.2,cFeed,fo],['g41',1.5,c41,fo],['g42',1.5,c42,fo],['sel',2.4,cSel,1],['sg41',2.4,c41,1],['sg42',2.4,c42,1]]){g.lineWidth=lw;g.strokeStyle=c;g.globalAlpha=al;pass(k);}g.globalAlpha=1;}
     CRASH.concat(JAWHIT,COLL).forEach(cr=>{if(HIDE.has(cr.i)||(solo>=0&&cr.i!==solo))return;const p=S([cr.z,cr.r]);g.strokeStyle='#E5484D';g.lineWidth=2.5;g.beginPath();g.moveTo(p[0]-7,p[1]-7);g.lineTo(p[0]+7,p[1]+7);g.moveTo(p[0]+7,p[1]-7);g.lineTo(p[0]-7,p[1]+7);g.stroke();});
     /* outil */
     if(tq){const q=tq,T=toolMap()[q.T],cSel=hitC||col('--acc'),cMut=hitC||col('--muted');if(T){const tp=tipOf(q,T),sh=toolShape(T,tp),poly=(pts,f,a,scr)=>{g.beginPath();pts.forEach((p,k)=>{const s=scr?p:S(p);k?g.lineTo(...s):g.moveTo(...s);});g.closePath();g.globalAlpha=a;g.fillStyle=f;g.fill();g.globalAlpha=1;g.strokeStyle=f;g.lineWidth=1.2;g.stroke();};
@@ -10903,8 +10907,9 @@ const polEnd=(L,x,y)=>{if(x.kind!=='ltap')L.push(`M${x.n}=5`);if(y)L.push('G0 Y0
 const radAx=p=>{const l=Math.hypot(p[0],p[1])||1;return[p[0]/l,p[1]/l,0];};
 /* (2.60) tip : pointe conique de l'outil pour la simulation, {ta : demi-angle (rad), tf : rayon du bout plat} (forets, fraise à graver) */
 function track(v,w,tip){let cur=null,ax=v==='ax'?[0,0,1]:radAx;const segs=[];
-  return{segs,go(p,k,fm){if(cur&&(Math.abs(p[0]-cur[0])>1e-9||Math.abs(p[1]-cur[1])>1e-9||Math.abs(p[2]-cur[2])>1e-9))segs.push({a:cur,b:p,k,fm:k==='rapid'?0:fm,v,w:k==='rapid'?0:w,u:typeof ax==='function'?ax(p):ax,...(tip&&tip.ta>0?{ta:tip.ta,tf:tip.tf||0}:{})});cur=p;},
-    at(p){cur=p;},setAx(a){ax=a;}};}
+  /* cp : 41 / 42 pendant un contour programmé en G41 / G42 (couleur des trajectoires dans la simulation) */
+  const o={segs,cp:0,go(p,k,fm){if(cur&&(Math.abs(p[0]-cur[0])>1e-9||Math.abs(p[1]-cur[1])>1e-9||Math.abs(p[2]-cur[2])>1e-9))segs.push({a:cur,b:p,k,fm:k==='rapid'?0:fm,v,w:k==='rapid'?0:w,u:typeof ax==='function'?ax(p):ax,...(tip&&tip.ta>0?{ta:tip.ta,tf:tip.tf||0}:{}),...(o.cp&&k!=='rapid'?{cp:o.cp}:{})});cur=p;},
+    at(p){cur=p;},setAx(a){ax=a;}};return o;}
 
 /* ---- perçage : descente avec débourrage / brise-copeaux, écrite pour un axe (Z ou X au diamètre) ---- */
 function drillMoves(L,ax,start,bot,cyc,q,Fm,mul){const s=Math.sign(bot-start)||-1,dist_=Math.abs(bot-start),out=[];   /* mul : 2 pour X au diamètre */
@@ -11014,9 +11019,10 @@ function compArc(g,r,side,ra){const t0=elTan(g.S,g.E[0],0),eN=g.E[g.E.length-1],
 const compStart=cm=>cm.lead==='line'?cm.P0:compArc(cm.g,cm.r,cm.side,cm.ra).Ca;
 /* écrit le contour (G41 / G42 … G40) et trace le centre ; m(q) : point 3D ; retourne la position finale (centre, sans correction) */
 function compOut(L,B,cm,Fm,ax,m,lin,st){const G=cm.side>0?'G41':'G42',tr=g=>gPts(g,st||.6,lin).forEach(q=>B.go(m(q),'feed',Fm)),seg=(a,b)=>tr({S:a,E:[{t:'L',x:b[0],y:b[1]}]});
-  if(cm.lead==='line'){const c=offG(cm.g,cm.r,cm.side);L.push(`${G} G1 ${plAB(ax,cm.g.S)} F${Fm}`);seg(cm.P0,c.S);gOut(L,cm.g,Fm,false,ax);tr(c);
+  const cp=cm.side>0?41:42;
+  if(cm.lead==='line'){const c=offG(cm.g,cm.r,cm.side);L.push(`${G} G1 ${plAB(ax,cm.g.S)} F${Fm}`);B.cp=cp;seg(cm.P0,c.S);gOut(L,cm.g,Fm,false,ax);tr(c);B.cp=0;
     L.push(`G40 G1 ${plAB(ax,cm.Pe)}`);seg(gEnd(c),cm.Pe);return cm.Pe;}
-  const k=compArc(cm.g,cm.r,cm.side,cm.ra);L.push(`${G} G1 ${plAB(ax,k.Q)} F${Fm}`);seg(k.Ca,k.ctr.S);gOut(L,k.full,Fm,false,ax);tr(k.ctr);
+  const k=compArc(cm.g,cm.r,cm.side,cm.ra);L.push(`${G} G1 ${plAB(ax,k.Q)} F${Fm}`);B.cp=cp;seg(k.Ca,k.ctr.S);gOut(L,k.full,Fm,false,ax);tr(k.ctr);B.cp=0;
   L.push(`G40 G1 ${plAB(ax,k.Cb)}`);seg(gEnd(k.ctr),k.Cb);return k.Cb;}
 /* réglage « Programmation du contour » : G41 en avalant, G42 en opposition, ou centre de l'outil (projets d'avant : centre) */
 const compOf=p=>{const k=p.comp==='g41'||p.comp==='g42'?p.comp:'';return{on:!!k,side:k==='g42'?-1:1,se:k?Math.max(0,+p.surep||0):0};};
@@ -11077,8 +11083,8 @@ function helPocket(L,B,h,o){const C=[h.cu,h.cv],ax=o.ax,turns=Math.max(1,Math.ce
   h.rings.forEach(rho=>{const S=[h.cu+rho,h.cv];go(S);down(S,fullCircle(h.cu,h.cv,rho,h.dir));L.push(`G1 ${plAB(ax,C)}`);trLin(B,S,C,h.zb,h.zb,o);L.push(`G0 ${o.lw(o.ret)}`);B.go(o.at(o.ret)(C),'rapid');});
   if(h.cm){const cm=h.cm,k=compArc(cm.g,cm.r,cm.side,cm.ra),S=cm.g.S,aIn={S:k.Q,E:[k.full.E[0]]},aOut={S,E:[k.full.E[k.full.E.length-1]]},cIn=offG(aIn,cm.r,cm.side),cOut=offG(aOut,cm.r,cm.side),
       Rf=Math.hypot(S[0]-C[0],S[1]-C[1])-cm.r,tr=(g,v)=>gPts(g,o.st||.6,o.lin).forEach(q=>B.go(o.at(v)(q),'feed',o.Fm));
-    go(k.Ca);L.push(`${cm.side>0?'G41':'G42'} G1 ${plAB(ax,k.Q)}`);trLin(B,k.Ca,cIn.S,h.top,h.top,o);gOut(L,aIn,o.Fm,false,ax);tr(cIn,h.top);
-    down(S,fullCircle(h.cu,h.cv,Rf,h.dir));gOut(L,aOut,o.Fm,false,ax);tr(cOut,h.zb);L.push(`G40 G1 ${plAB(ax,k.Cb)}`);trLin(B,gEnd(cOut),k.Cb,h.zb,h.zb,o);
+    go(k.Ca);L.push(`${cm.side>0?'G41':'G42'} G1 ${plAB(ax,k.Q)}`);B.cp=cm.side>0?41:42;trLin(B,k.Ca,cIn.S,h.top,h.top,o);gOut(L,aIn,o.Fm,false,ax);tr(cIn,h.top);
+    down(S,fullCircle(h.cu,h.cv,Rf,h.dir));gOut(L,aOut,o.Fm,false,ax);tr(cOut,h.zb);B.cp=0;L.push(`G40 G1 ${plAB(ax,k.Cb)}`);trLin(B,gEnd(cOut),k.Cb,h.zb,h.zb,o);
     L.push(`G0 ${o.lw(o.ret)}`);B.go(o.at(o.ret)(k.Cb),'rapid');}}
 /* poche rectangulaire (Lu × Lv, rayon d'angle rc) ou circulaire (dia) centrée en (cu, cv) : plongée au centre, anneaux vers le bord ;
    avec correction, le dernier anneau devient le contour nominal en G41 / G42 (ou une finition à la profondeur finale s'il y a une surépaisseur) ;
@@ -15924,8 +15930,8 @@ const msCurT=()=>{const n=SEGS.length;if(!n)return null;const sp=simPos();return
 /* trajectoires portées par la pièce : plan de coupe à C = 0 (y = 0), points 3D de l'axe C dans le repère pièce */
 function msBuild(){const S=MS.S,iP=S.iP,u=msJUser()||[0,0,0];S.place(msZn(),u[0],u[2],u[1]);MS.run=S.run(SEGS,msGauge);MS.tail=msTail(MS.run);MS.tc=msTC(MS.run);mcStart();
   const pos=[],col=[],bod=[],cs=getComputedStyle(document.documentElement),hx=k=>{const c=(cs.getPropertyValue(k).trim()||'#888888');return[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)||0);};
-  const cf=hx('--sim-feed'),cr=hx('--sim-rap');
-  SEGS.forEach(q=>{const c=q.k==='rapid'?cr:cf,a=q.pol?q.a3:[q.a[1],0,q.a[0]],b=q.pol?q.b3:[q.b[1],0,q.b[0]];pos.push(...S.pl(a),...S.pl(b));col.push(...c,255,...c,255);bod.push(iP,iP);});
+  const cf=hx('--sim-feed'),cr=hx('--sim-rap'),c41=hx('--sim-g41'),c42=hx('--sim-g42');
+  SEGS.forEach(q=>{const cc=q.pol?q.cp:q.comp,c=q.k==='rapid'?cr:cc===41?c41:cc===42?c42:cf,a=q.pol?q.a3:[q.a[1],0,q.a[0]],b=q.pol?q.b3:[q.b[1],0,q.b[0]];pos.push(...S.pl(a),...S.pl(b));col.push(...c,255,...c,255);bod.push(iP,iP);});
   MS.V.set('path',pos,col,bod,'line');MS.matK='';MS.holdK='';MS.tool=undefined;}
 /* mors, mandrin et contre-pointe (holdSolids), portés par la broche */
 function msHold(){const S=MS.S,V=MS.V;if(!SHOWJAW){if(V.parts.hold)V.parts.hold.hide=true;return;}
