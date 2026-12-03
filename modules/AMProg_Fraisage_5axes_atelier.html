@@ -8618,7 +8618,7 @@ table.t tr.plon td{background:var(--acc-soft)}
 
 </script>
 <script>
-const CORE_VER='2.76';
+const CORE_VER='2.77';
 const ATELIER_FILE='AMProg_Fraisage_5axes_atelier.html',ATELIER_BUILD='03/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='fraisage',ED_NAME='AMProg Fraisage',ED_OTHER='AMProg Fraisage 3 axes',CTRL_OFF=[];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
@@ -10483,7 +10483,9 @@ function sinuPost(src,ranges){
       else W(`X${F3(w.X)} Y${F3(w.Y)}`);}
     else if(l==='G80'){skip=false;W('MCALL');}
     else if(l==='M05'){c832off();W('M5');}
-    else if(l==='G53 G49 Z0.'){W('G0 SUPA Z0 D0');}
+    /* (2.76) remontée au Z0 machine en gardant le correcteur actif : SUPA garde la correction d'outil, la pointe est donc amenée à Z = −longueur
+       ($P_TOOLL[1] : longueur totale du correcteur actif, usure comprise) et le nez de broche arrive au Z0 machine ; M.supaD 'd0' = ancien SUPA Z0 D0 */
+    else if(l==='G53 G49 Z0.'){W(M.supaD==='d0'?'G0 SUPA Z0 D0':'G0 SUPA Z=-$P_TOOLL[1]');}
     else if(l==='G53 Y0.'){if(M.parkY!==''&&M.parkY!=null&&isFinite(+M.parkY))W(`G0 SUPA Y${F3(M.parkY)}`);}
     else if(l==='M30'){W('MSG()');W('M30');TAIL.forEach(W);}
     else{const c=conv(l);if(c)W(c);}
@@ -11111,8 +11113,9 @@ function renderMach(){const ed=$('#machEd'),P=state.P,{f,s}=progFields(P);
       <div class="f chk"><label><input type="checkbox" id="m_c832" data-m="c832"${M.c832!==false?' checked':''}> CYCLE832 (usinage grande vitesse)</label></div>
       <div class="f chk"><label title="WORKPIECE en tête du programme : la simulation de la commande part du brut de la phase (bloc, cylindre, sinon boîte englobante)"><input type="checkbox" id="m_wp" data-m="wp"${M.wp!==false?' checked':''}> Brut pour la simulation (WORKPIECE)</label></div>
       ${M.c832!==false?mf('tolR','Tolérance ébauche (_ROUGH)','mm')+mf('tol','Tolérance finition (_FINISH)','mm'):''}
+      <div class="f"><label for="m_supaD">Remontée au Z0 machine</label><select id="m_supaD" data-m="supaD"><option value="d1"${M.supaD!=='d0'?' selected':''}>Correcteur gardé : SUPA Z=-$P_TOOLL[1]</option><option value="d0"${M.supaD==='d0'?' selected':''}>Correcteur annulé : SUPA Z0 D0</option></select></div>
       ${mf('parkY','Y de dégagement en fin (SUPA)','mm')}
-      <div class="f wide"><small>Fin de programme : G0 SUPA Z0 D0${M.parkY!==''&&M.parkY!=null?`, puis G0 SUPA Y${num(M.parkY)} (coordonnée machine)`:''}, M30. Laissez le Y vide pour ne dégager que Z.</small></div>`
+      <div class="f wide"><small>Remontée (fin de programme, reprise à une opération) : ${M.supaD==='d0'?'G0 SUPA Z0 D0 — le correcteur est annulé jusqu’au prochain appel d’outil.':'G0 SUPA Z=-$P_TOOLL[1] — le correcteur D reste actif, la pointe descend de la longueur de l’outil actif pour amener le nez de broche au Z0 machine.'}${M.parkY!==''&&M.parkY!=null?` Fin : puis G0 SUPA Y${num(M.parkY)} (coordonnée machine)`:''}, M30. Laissez le Y vide pour ne dégager que Z.</small></div>`
       :tnc?`<div class="f"><label for="m_tnc">Version</label><select id="m_tnc" data-m="tnc">${Object.entries(TNCV).map(([a,b])=>`<option value="${a}"${(M.tnc||'640')===a?' selected':''}>${b}</option>`).join('')}</select></div>
       <div class="f chk"><label><input type="checkbox" id="m_c832" data-m="c832"${M.c832!==false?' checked':''}> CYCL DEF 32 TOLÉRANCE</label></div>
       ${M.c832!==false?mf('tolR','Tolérance ébauche (HSC-MODE:1)','mm')+mf('tol','Tolérance finition (HSC-MODE:0)','mm'):''}

@@ -7,13 +7,28 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
-2.76 - 03/12/2026 - Perçage à l'axe C en cycles
+2.77 - 03/12/2026 - Perçage à l'axe C en cycles
 ------------------------------------------------
 - DeltaMab 400 : le perçage et le taraudage à l'axe C (face et
   cylindre) sortent en cycles Sinumerik (CYCLE81, CYCLE83, CYCLE84)
   à chaque position de broche, au lieu de la descente écrite en G1.
   Décochez « Cycles natifs » (onglet Code) pour revenir à l'ancienne
   écriture.
+
+
+2.76 - 03/12/2026 - Sinumerik : le correcteur d'outil reste actif
+-------------------------------------------------------------------
+- Fraisage Sinumerik (DMG 65V / 85VL) : la remontée au Z0 machine (fin de
+  programme, début d'opération quand le départ à une opération est actif)
+  s'écrit G0 SUPA Z=-$P_TOOLL[1] au lieu de G0 SUPA Z0 D0. Le correcteur D
+  reste actif : le nez de broche arrive au même Z0 machine, sans perdre la
+  jauge de l'outil.
+- Tour Sinumerik (DeltaMab 400) : le point de changement d'outil en SUPA
+  s'écrit X=...-2*$P_TOOLL[1] puis Z=...-$P_TOOLL[2], sans D0.
+- Onglet Machine : « Remontée au Z0 machine » / « Correcteur au point de
+  changement » permet de revenir à l'ancien code (D0) machine par machine.
+- À vérifier une première fois en bloc à bloc sur chaque machine.
+
 
 2.75 - 02/12/2026 - Cycles Sinumerik One
 -----------------------------------------
