@@ -7,6 +7,19 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.82 - 03/12/2026 - Cercles de trous en TRANSMIT + HOLES2
+----------------------------------------------------------
+- Tour Sinumerik, perçage axial à l'axe C avec les cycles natifs : un cercle
+  de trous s'écrit maintenant comme ShopTurn. Le programme passe en TRANSMIT,
+  appelle le cycle de perçage en MCALL (CYCLE81, CYCLE83 ou CYCLE84 pour un
+  taraud tournant), puis donne les positions avec HOLES2 (centre, rayon,
+  angle du premier trou, nombre de trous), avant MCALL et TRAFOOF.
+- La commande pilote l'axe C : plus de SPOS ni de frein de l'axe C entre les
+  trous.
+- Les trous en liste (Ø et angle par trou), un trou seul et le perçage radial
+  gardent un cycle par trou après SPOS.
+
+
 2.81 - 03/12/2026 - Point de changement d'outil en variables
 ------------------------------------------------------------
 - Tour Sinumerik (DeltaMab 400) : le point de changement d'outil est écrit une

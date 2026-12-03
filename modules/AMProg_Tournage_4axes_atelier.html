@@ -8569,7 +8569,7 @@ td.calc small{display:block;font:11px var(--mono);color:var(--muted);white-space
 
 </script>
 <script>
-const CORE_VER='2.81';
+const CORE_VER='2.82';
 const ATELIER_FILE='AMProg_Tournage_4axes_atelier.html',ATELIER_BUILD='03/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='tournage',ED_NAME='AMProg Tournage',ED_OTHER='AMProg Tournage 2 axes',CTRL_OFF=["fanuc", "mazak"];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
@@ -10956,6 +10956,20 @@ function genCAx(p,c){const x=liveC(c,'ax',['ldrill','ltap']);if(!x)return null;
   const R=stockR(c.P),zb=zd-depth,zr=zd+(tap?Math.max(x.za,3*x.pitch):x.za);
   pts.forEach(([D])=>{if(D/2+x.r>R+1e-6)c.warn(`Trou sur Ø${num(D)} : il déborde du Ø${num(r3(2*R))} du brut.`);});
   const L=[],B=track('ax',x.d,liveTip(x)),fmT=Math.round(x.S*x.pitch);
+  /* (2.82) cercle de trous en cycles natifs : comme l'exemple ShopTurn de Siemens (manuel Turning 07/2024 §10.19) — TRANSMIT, MCALL du cycle de perçage,
+     modèle de positions HOLES2 (centre X0 Y0, rayon, angle de départ, nombre de trous, _VARI 1010 = cercle complet, accostage sur trajectoire circulaire,
+     _DMODE 1 = G17), MCALL, TRAFOOF ; l'axe C est piloté par la commande (pas de SPOS par trou, pas de frein) ; l'accostage sur le cercle
+     (X constant) est une rotation de l'axe C : la simulation laisse simSpos l'intercaler entre deux trous */
+  const D0=pts[0][0];
+  if(polNat(c)&&p.pat!=='liste'&&pts.length>1&&D0>0){const n=pts.length,a0=pts[0][1];
+    polBegin(L,x,`${tap?'TARAUDAGE':'PERCAGE'} AXIAL - ${n} TROUS SUR D${num(D0)} - TRANSMIT + HOLES2`,0,'');
+    L.push(`G0 Z${fmt(r3(zr))}`,'TRANSMIT','G17 G94 DIAMOF');
+    const C=[];polCyc(C,x,p.cyc,+p.q,zr,zd,zb,tap);
+    L.push(C[0],'MCALL '+C[1]);   /* SETMS(n) puis MCALL CYCLE84 en taraudage, F puis MCALL CYCLE81 / 83 en perçage */
+    L.push(`HOLES2(0,0,${fmt(r3(D0/2))},${fmt(r3(a0))},${fmt(r3(360/n))},${n},1010,0,,,1)`,'MCALL');if(tap)L.push('SETMS');
+    L.push('TRAFOOF','DIAMON');
+    pts.forEach(([D,a],k)=>{const P_=z=>rotC([D/2,0,z],deg(a));B.at(P_(zr));B.go(P_(zb),'feed',tap?fmT:x.Fm);B.go(P_(zr),tap?'feed':'rapid',tap?fmT:0);});
+    polEnd(L,x);return{raw:L,segs:B.segs};}
   polBegin(L,x,`${tap?'TARAUDAGE':'PERCAGE'} AXIAL - ${pts.length} TROU${pts.length>1?'S':''} - AXE C`,pts[0][1],'G17');
   pts.forEach(([D,a],k)=>{const th=deg(a),P_=z=>rotC([D/2,0,z],th);if(k>0)polSpos(L,x,a);
     L.push(`G0 X${fmt(D)} Z${fmt(r3(zr))}`);B.at(P_(zr));
@@ -11434,7 +11448,7 @@ const isList=p=>p.pat==='liste';
 Object.assign(OPS,{
   c_perc_ax:{label:'Perçage axial (axe C)',group:'Axe C',polar:'ax',tools:['for_rot','ctr_rot','tar_rot'],gen:genCAx,css:false,pick:pickLive(['ldrill','ltap'],'ax'),ensureTool:ensureLive(['ldrill','ltap'],'ax','for_rot',6.8),
     lab:(p,T,s)=>`${T&&TT[T.type].kind==='ltap'?'Taraudage':'Perçage'} axial · ${axPts(p).length} trou${axPts(p).length>1?'s':''}${p.pat==='liste'?'':' sur Ø'+num(p.pd)}`,
-    hint:'Trous dans la face, hors de l’axe, avec un foret ou un taraud tournant monté en axial. La broche principale est positionnée (SPOS) pour chaque trou, l’outil descend en Z : perçage simple, débourrage ou brise-copeaux, taraudage rigide G331 / G332 sur la broche outil. Angle = position de l’axe C.',
+    hint:'Trous dans la face, hors de l’axe, avec un foret ou un taraud tournant monté en axial. La broche principale est positionnée (SPOS) pour chaque trou, l’outil descend en Z : perçage simple, débourrage ou brise-copeaux, taraudage rigide G331 / G332 sur la broche outil. Angle = position de l’axe C. Avec les cycles natifs (Sinumerik), un cercle de trous s’écrit comme ShopTurn : TRANSMIT, MCALL du cycle de perçage, modèle de positions HOLES2.',
     fields:[GR('Positions sur la face'),SEL('pat','Motif',[['cercle','Cercle de trous'],['liste','Liste : Ø et angle par trou']]),N('pd','Ø du cercle de perçage','mm',{show:p=>!isList(p)}),N('pn','Nombre de trous','',{show:p=>!isList(p)}),N('pa','Angle du 1er trou (C)','°',{show:p=>!isList(p)}),
       {k:'plist',label:'Ø et angle C (un trou par ligne)',type:'area',show:isList},GR('Perçage'),N('zd','Z de la face','mm'),N('depth','Profondeur','mm'),CHK('tip','Profondeur à pleine section (ajoute la pointe)',{show:p=>!isTapOp(p)}),...CYCF],
     def:P=>({pat:'cercle',pd:r3(Math.max(10,2*stockR(P)*.6)),pn:4,pa:0,plist:'30 0\n30 120\n30 240',zd:0,depth:10,tip:true,cyc:'deb',q:3})},
