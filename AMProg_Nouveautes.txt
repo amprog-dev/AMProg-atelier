@@ -7,6 +7,19 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.81 - 03/12/2026 - Point de changement d'outil en variables
+------------------------------------------------------------
+- Tour Sinumerik (DeltaMab 400) : le point de changement d'outil est écrit une
+  fois en tête du programme, comme dans l'en-tête ShopTurn :
+  DEF REAL XT_OUTIL=500, ZT_OUTIL=500. Chaque dégagement s'y réfère
+  (SUPA X=XT_OUTIL ... D0, puis Z=ZT_OUTIL). Pour changer le point sur la
+  machine, il suffit de modifier cette ligne.
+- Onglet Machine : cases « Point en variables en tête » et « Y0 au dégagement ».
+  Avec un axe Y, le bloc de dégagement en X ramène aussi Y à 0, comme les
+  programmes déjà utilisés sur la DeltaMab.
+- Le point programmé de la phase (origine pièce) peut aussi être en variables.
+
+
 2.80 - 03/12/2026 - DeltaMab : point de changement d'outil
 ----------------------------------------------------------
 - DeltaMab 400 : le zéro machine est au nez de broche. Le point de changement
