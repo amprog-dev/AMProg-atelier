@@ -140,7 +140,7 @@ footer{grid-column:1/-1;color:var(--muted);font-size:14px;text-align:center}
 <header>
   <a class="back" href="../AMProg_atelier.html" title="Page d’accueil AMProg">← AMProg</a>
   <h1><span>AM</span>Notice d’utilisation</h1>
-  <p class="sub">Programmer une pièce en fraisage ou en tournage avec AMProg, étape par étape.<br><span class="ver">Notice du 02/12/2026 · noyau 2.75</span></p>
+  <p class="sub">Programmer une pièce en fraisage ou en tournage avec AMProg, étape par étape.<br><span class="ver">Notice du 03/12/2026 · noyau 2.76</span></p>
 </header>
 
 <nav class="toc" aria-label="Sommaire">
@@ -332,7 +332,7 @@ footer{grid-column:1/-1;color:var(--muted);font-size:14px;text-align:center}
   <ul>
     <li><span class="ui">Envoyer à la machine…</span> (menu Atelier et partage) : clé USB, dossier réseau ou liaison RS-232, selon la machine.</li>
     <li><span class="ui">Fichier › Fiche de réglage</span> : le document à emporter à la machine.</li>
-    <li><span class="ui">Cycles natifs</span> : écrit les cycles de la commande au lieu des trajectoires calculées. En fraisage : poches, rainures, surfaçage et contours (Sinumerik, Heidenhain, Haas). En tournage : cycle G64 pour l’ébauche, le chariotage et le dressage sur la NUM ; CYCLE81 à CYCLE85 pour les perçages, le taraudage et l’alésage sur la Sinumerik (la Sinumerik One n’a pas de CYCLE89 : la temporisation passe par CYCLE85). Sur une machine Sinumerik, la case est cochée d’office ; décochez-la pour revenir aux trajectoires calculées. La simulation montre toujours les trajectoires calculées : vérifiez le cycle en graphique sur la commande.</li>
+    <li><span class="ui">Cycles natifs</span> : écrit les cycles de la commande au lieu des trajectoires calculées. En fraisage : poches, rainures, surfaçage et contours (Sinumerik, Heidenhain, Haas). En tournage : cycle G64 pour l’ébauche, le chariotage et le dressage sur la NUM ; CYCLE81 à CYCLE85 pour les perçages, le taraudage et l’alésage sur la Sinumerik (la Sinumerik One n’a pas de CYCLE89 : la temporisation passe par CYCLE85), y compris les perçages et taraudages à l’axe C (CYCLE81, CYCLE83, CYCLE84 à chaque position de broche ; sur le cylindre, cotes X au rayon entre DIAMOF et DIAMON). Sur une machine Sinumerik, la case est cochée d’office ; décochez-la pour revenir aux trajectoires calculées. La simulation montre toujours les trajectoires calculées : vérifiez le cycle en graphique sur la commande.</li>
   </ul>
   <div class="box"><b class="t">Avant le premier essai à la machine</b>
     <p>Relisez le début du programme (outil appelé, origine, vitesse de broche) et faites le premier passage en marche lente, une main sur le bouton d’arrêt. Le logiciel aide, il ne remplace pas la vérification.</p></div>
@@ -522,6 +522,6 @@ footer{grid-column:1/-1;color:var(--muted);font-size:14px;text-align:center}
 </section>
 </main>
 
-<footer>AMProg · notice d’utilisation · conçu et développé par <b>Benoit MADELAINE</b> - Ingénieur d’Études - ENSAM Cluny · <span class="ver">Notice du 02/12/2026 · noyau 2.75</span></footer>
+<footer>AMProg · notice d’utilisation · conçu et développé par <b>Benoit MADELAINE</b> - Ingénieur d’Études - ENSAM Cluny · <span class="ver">Notice du 03/12/2026 · noyau 2.76</span></footer>
 </main>
 </body></html>

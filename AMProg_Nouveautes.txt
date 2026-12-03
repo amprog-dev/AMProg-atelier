@@ -7,6 +7,14 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.76 - 03/12/2026 - Perçage à l'axe C en cycles
+------------------------------------------------
+- DeltaMab 400 : le perçage et le taraudage à l'axe C (face et
+  cylindre) sortent en cycles Sinumerik (CYCLE81, CYCLE83, CYCLE84)
+  à chaque position de broche, au lieu de la descente écrite en G1.
+  Décochez « Cycles natifs » (onglet Code) pour revenir à l'ancienne
+  écriture.
+
 2.75 - 02/12/2026 - Cycles Sinumerik One
 -----------------------------------------
 - Sur les machines Sinumerik (DMG 65V / 85VL, DeltaMab 400), la case

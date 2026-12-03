@@ -8567,8 +8567,8 @@ td.calc small{display:block;font:11px var(--mono);color:var(--muted);white-space
 
 </script>
 <script>
-const CORE_VER='2.75';
-const ATELIER_FILE='AMProg_Tournage_4axes_atelier.html',ATELIER_BUILD='02/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
+const CORE_VER='2.76';
+const ATELIER_FILE='AMProg_Tournage_4axes_atelier.html',ATELIER_BUILD='03/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='tournage',ED_NAME='AMProg Tournage',ED_OTHER='AMProg Tournage 2 axes',CTRL_OFF=["fanuc", "mazak"];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
    Placé en tête du script : le navigateur garde son stockage local intact (copie en mémoire, rien n'est réécrit), le projet arrive
@@ -10914,6 +10914,15 @@ const isTapOp=p=>{const op=p&&p._op,T=op&&toolOf(op);return!!(T&&TT[T.type]&&TT[
 const CYCF=[SEL('cyc','Cycle',[['simple','Perçage simple'],['deb','Débourrage (remontée hors du trou)'],['bc','Brise-copeaux (petite remontée)']],{show:p=>!isTapOp(p)}),
   N('q','Prise par passe','mm',{show:p=>!isTapOp(p)&&p.cyc!=='simple'}),{type:'info',fn:()=> 'Taraud tournant : taraudage rigide G331 / G332 sur la broche outil (SETMS).',show:isTapOp}];
 
+/* (2.76) case « Cycles natifs » (cochée d'office sur Sinumerik) : perçage / taraudage à l'axe C par les cycles du constructeur, appel non modal
+   à la position courante (SPOS de la broche, puis X ou Z), plan G17 (face, axe outil Z) ou G19 (cylindre, axe outil X, en DIAMOF : cotes au rayon) ;
+   CYCLE81 (simple), CYCLE83 (passes constantes Q, VARI 1 débourrage / 0 brise-copeaux), CYCLE84 sur la broche outil (SETMS, SDAC 5 = arrêt) ;
+   paramètres d'après le manuel Siemens « Programmation CN » 01/2023, §4.26.1.21 à 24 */
+const polNat=c=>typeof natOn==='function'&&natOn(c.P);
+function polCyc(L,x,cyc,q,rtp,rfp,dp,tap){const sd=fmt(r3(Math.abs(rtp-rfp))),b=`${fmt(r3(rtp))},${fmt(r3(rfp))},${sd},${fmt(r3(dp))}`;
+  if(tap){L.push(`SETMS(${x.n})`,`CYCLE84(${b},,0,5,,${fmt(x.pitch)},0,${x.S},${x.S})`,'SETMS');return;}
+  L.push(`F${x.Fm}`);
+  if(cyc==='simple'||!(q>0))L.push(`CYCLE81(${b})`);else L.push(`CYCLE83(${b},,,${fmt(q)},0,0,0,1,${cyc==='deb'?1:0}) ; ${cyc==='deb'?'DEBOURRAGE':'BRISE-COPEAUX'}`);}
 /* ============ Perçage / taraudage axial (face) ============ */
 function axPts(p){if(p.pat==='liste'){const L=[];String(p.plist||'').split('\n').forEach(l=>{const v=numList(l);if(v.length>=2)L.push([v[0],v[1]]);});return L;}
   const n=Math.max(1,Math.round(+p.pn||1)),D=+p.pd||0,a0=+p.pa||0;return Array.from({length:n},(_,k)=>[D,a360(a0+360*k/n)]);}
@@ -10926,7 +10935,8 @@ function genCAx(p,c){const x=liveC(c,'ax',['ldrill','ltap']);if(!x)return null;
   polBegin(L,x,`${tap?'TARAUDAGE':'PERCAGE'} AXIAL - ${pts.length} TROU${pts.length>1?'S':''} - AXE C`,pts[0][1],'G17');
   pts.forEach(([D,a],k)=>{const th=deg(a),P_=z=>rotC([D/2,0,z],th);if(k>0)polSpos(L,x,a);
     L.push(`G0 X${fmt(D)} Z${fmt(r3(zr))}`);B.at(P_(zr));
-    if(tap){L.push(`SETMS(${x.n})`,'SPOS=0',`G331 Z${fmt(r3(zb))} K${fmt(x.pitch)} S${x.S}`,`G332 Z${fmt(r3(zr))} K${fmt(x.pitch)}`,'SETMS');B.go(P_(zb),'feed',fmT);B.go(P_(zr),'feed',fmT);}
+    if(polNat(c)){polCyc(L,x,p.cyc,+p.q,zr,zd,zb,tap);B.go(P_(zb),'feed',tap?fmT:x.Fm);B.go(P_(zr),tap?'feed':'rapid',tap?fmT:0);}
+    else if(tap){L.push(`SETMS(${x.n})`,'SPOS=0',`G331 Z${fmt(r3(zb))} K${fmt(x.pitch)} S${x.S}`,`G332 Z${fmt(r3(zr))} K${fmt(x.pitch)}`,'SETMS');B.go(P_(zb),'feed',fmT);B.go(P_(zr),'feed',fmT);}
     else{drillMoves(L,'Z',r3(zr),r3(zb),p.cyc,+p.q,x.Fm,1);B.go(P_(zb),'feed',x.Fm);B.go(P_(zr),'rapid');}});
   polEnd(L,x);return{raw:L,segs:B.segs};}
 
@@ -10941,7 +10951,8 @@ function genCRad(p,c){const x=liveC(c,'rad',['ldrill','ltap']);if(!x)return null
   polBegin(L,x,`${tap?'TARAUDAGE':'PERCAGE'} RADIAL - ${A.length*Z.length} TROU${A.length*Z.length>1?'S':''} - AXE C`,A[0],'G19');
   A.forEach((a,ia)=>{const th=deg(a),P_=(X,z)=>rotC([X/2,0,z],th);B.setAx(rotC([1,0,0],th));if(ia>0)polSpos(L,x,a);
     Z.forEach((z,iz)=>{L.push(`G0 Z${fmt(z)}`);L.push(`G0 X${fmt(xr)}`);B.at(P_(xr,z));
-      if(tap){L.push(`SETMS(${x.n})`,'SPOS=0',`G331 X${fmt(xb)} I${fmt(x.pitch)} S${x.S}`,`G332 X${fmt(xr)} I${fmt(x.pitch)}`,'SETMS');B.go(P_(xb,z),'feed',fmT);B.go(P_(xr,z),'feed',fmT);}
+      if(polNat(c)){L.push('DIAMOF ; COTES X AU RAYON POUR LE CYCLE');polCyc(L,x,p.cyc,+p.q,xr/2,Ds/2,xb/2,tap);L.push('DIAMON');B.go(P_(xb,z),'feed',tap?fmT:x.Fm);B.go(P_(xr,z),tap?'feed':'rapid',tap?fmT:0);}
+      else if(tap){L.push(`SETMS(${x.n})`,'SPOS=0',`G331 X${fmt(xb)} I${fmt(x.pitch)} S${x.S}`,`G332 X${fmt(xr)} I${fmt(x.pitch)}`,'SETMS');B.go(P_(xb,z),'feed',fmT);B.go(P_(xr,z),'feed',fmT);}
       else{drillMoves(L,'X',xr,xb,p.cyc,+p.q,x.Fm,2);B.go(P_(xb,z),'feed',x.Fm);B.go(P_(xr,z),'rapid');}});});
   polEnd(L,x);return{raw:L,segs:B.segs};}
 
