@@ -7,6 +7,18 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.80 - 03/12/2026 - DeltaMab : point de changement d'outil
+----------------------------------------------------------
+- DeltaMab 400 : le zéro machine est au nez de broche. Le point de changement
+  d'outil est maintenant SUPA X500 Z500 avec D0 (avant : X0 Z0, l'outil
+  serait allé dans le mandrin). Recul en X puis en Z, approche en Z puis en X.
+  Une DeltaMab déjà enregistrée à X0 Z0 passe à X500 Z500.
+- Tour Sinumerik : un point de changement SUPA à X0 Z0 est refusé. Une erreur
+  s'affiche et le programme s'arrête (M0) à la place de ces mouvements.
+- Mode expert, onglet Machine : « Accostage du point de changement » propose
+  aussi le point fixe G75 X0 Z0 FP=n réglé dans les paramètres de la machine.
+
+
 2.79 - 03/12/2026 - Correction de rayon en couleur
 -------------------------------------------------
 - Simulations (fraisage et tournage, vue Machine comprise) : les trajectoires
