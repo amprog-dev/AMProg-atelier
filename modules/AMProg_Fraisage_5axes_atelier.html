@@ -835,7 +835,7 @@ table.t tr.plon td{background:var(--acc-soft)}
       <div class="mnu"><button type="button" class="mnub" id="mShop" aria-haspopup="true" aria-expanded="false" aria-controls="mnuShop">Atelier et partage</button>
         <div class="mnup" id="mnuShop" role="menu" aria-label="Atelier et partage" hidden>
           <button id="bShared" type="button" class="mi" title="Ouvrir ou enregistrer un projet dans la bibliothèque commune : en ligne (appli publiée) ou dossier partagé du réseau (version atelier)">Projets partagés</button>
-          <button type="button" class="mi" data-goxfer title="Onglet Code CN, panneau d’envoi : clé USB, dossier réseau, RS-232">Envoyer à la machine…</button>
+          <button type="button" class="mi" data-goxfer title="Onglet Code CN, panneau d’envoi : clé USB ou AMWorkshop">Envoyer à la machine…</button>
           <hr>
           <button id="bAtelier" type="button" class="mi" title="Télécharge AMProg_atelier.zip : les modules Fraisage, Tournage et Cinématique et leur page d’accueil, qui fonctionnent sans Internet sur le PC d’atelier (calculs, polices, simulation, envoi à la machine)">Version atelier</button>
         </div></div>
@@ -8620,8 +8620,8 @@ table.t tr.plon td{background:var(--acc-soft)}
 
 </script>
 <script>
-const CORE_VER='2.82';
-const ATELIER_FILE='AMProg_Fraisage_5axes_atelier.html',ATELIER_BUILD='03/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
+const CORE_VER='2.83';
+const ATELIER_FILE='AMProg_Fraisage_5axes_atelier.html',ATELIER_BUILD='07/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='fraisage',ED_NAME='AMProg Fraisage',ED_OTHER='AMProg Fraisage 3 axes',CTRL_OFF=[];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
    Placé en tête du script : le navigateur garde son stockage local intact (copie en mémoire, rien n'est réécrit), le projet arrive
@@ -11368,7 +11368,7 @@ const APP={id:'fr',key:'amfr',
   passes:{can:op=>{const d=OPS[op.type];return!!(d&&(d.finish||d.finCond));},
     finTool:op=>{const f=op.p.finTool;return f!==''&&f!=null&&state.tools.some(t=>+t.t===+f)?(typeof op.tool==='number'?+f:String(f)):op.tool;}},
   sim:{frame:()=>draw()},
-  /* transfert (core/xfer.js) : fichier déposé, nom pour une réception série, passerelle à lancer */
+  /* transfert (core/xfer.js) : fichier enregistré (clé USB) ou envoyé par AMWorkshop ; nom du programme pour les consignes */
   xfer:{file:()=>progFile(),call:()=>CTRL()==='fanuc'?oNum4():oNum(),shareCall:['haas','fanuc']},
   /* parc de machines : commandes proposées et machine par défaut pour une commande */
   mach:{ctrls:CTRLS,def:c=>({...(MACH_STD().find(m=>m.ctrl===c)||MACH_STD()[0]),name:'Nouvelle machine',share:'',xp:'none'}),norm:m=>({...(MACH_STD().find(d=>d.ctrl===m.ctrl)||MACH_STD()[0]),...m}),art:machArt},
@@ -13066,149 +13066,109 @@ function parcImport(){const fi=document.createElement('input');fi.type='file';fi
     if(await saveFile(nm,t,'text/html'))toast(nm+' enregistré (module seul, sans page d’accueil) : copiez-le sur le PC d’atelier et ouvrez-le avec Chrome ou Edge.');
     else if(!standalone&&!DLNS)toast('Enregistrement indisponible dans cette vue.');});})();
 
-const GW_PY="#!/usr/bin/env python3\n\"\"\"Passerelle AMProg : relais entre le logiciel (navigateur du PC d'atelier) et les machines.\n\nUne seule passerelle pour toutes les commandes (Haas, Fanuc, Sinumerik, Heidenhain, NUM ; fraisage et tournage).\nRemplace passerelle_minimill.py, passerelle_sinumerik.py et passerelle_num.py : adresse unique 127.0.0.1:8765\n(l'ancienne passerelle NUM écoutait sur 8766 : python passerelle_amprog.py --port 8766 pour garder cette adresse).\nFichier déposé avec l'extension de la commande (.nc Haas, .NC Fanuc, .MPF / .SPF Sinumerik, .H Heidenhain) ;\nprogramme encadré par % pour Haas et Fanuc seulement ; NUM : % de tête écrit par le logiciel (%1001).\n\nEnvoi d'un programme (POST /send) :\n    share   écrit le fichier dans un dossier partagé du PC (Net Share Haas, lecteur réseau Fanuc)\n    tcp     convertisseur Ethernet-série (Moxa, USR...) en serveur TCP, rythme XON/XOFF\n    serial  port série local (adaptateur USB) -> module pyserial : pip install pyserial\nListe du dossier partagé (POST /list) : programmes présents, taille, date.\nDonnées Haas NGC (POST /haas) : commandes Q de la collecte de données (réglage 143 = port TCP, 5051 par\n    exemple) : ?Q100 numéro de série, ?Q101 version, ?Q104 mode, ?Q500 état, ?Q600 n lecture de la variable n\n    (correcteurs d'outils, origines pièce). Lecture seule : la passerelle refuse toute écriture (?E).\n\nUtilisation :\n    python passerelle_amprog.py                  (port 8765, jeton aléatoire)\n    python passerelle_amprog.py --token ATELIER  (jeton fixe)\n    python passerelle_amprog.py --port 9000\n\nLe serveur n'écoute que sur 127.0.0.1 : seules les pages ouvertes sur ce PC peuvent l'appeler, et chaque\ndemande doit fournir le jeton affiché au démarrage. Bibliothèque standard Python 3.8+ (pyserial en option).\n\"\"\"\nimport argparse\nimport http.server\nimport json\nimport pathlib\nimport re\nimport secrets\nimport socket\nimport time\nimport unicodedata\nimport urllib.parse\n\nVERSION = \"2.1\"\nXON, XOFF = 0x11, 0x13\n\ntry:\n    import serial  # type: ignore\n    import serial.tools.list_ports  # type: ignore\n    HAS_SERIAL = True\nexcept Exception:  # pyserial absent : le mode série local est désactivé\n    HAS_SERIAL = False\n\n\ndef ascii_iso(text: str, frame_pct: bool = True) -> bytes:\n    \"\"\"Programme ISO en ASCII 7 bits, fins de ligne CR LF, encadré par % (Haas, Fanuc).\n    Un XOFF final (fin de transmission choisie dans le logiciel) est rendu tel quel, après la dernière ligne.\"\"\"\n    tail = b\"\"\n    if text.endswith(\"\\x13\"):\n        text, tail = text.rstrip(\"\\x13\"), b\"\\x13\"\n    t = unicodedata.normalize(\"NFD\", text)\n    t = \"\".join(c for c in t if unicodedata.category(c) != \"Mn\")\n    t = t.encode(\"ascii\", \"replace\").decode(\"ascii\")\n    lines = [l.rstrip() for l in t.replace(\"\\r\\n\", \"\\n\").replace(\"\\r\", \"\\n\").split(\"\\n\")]\n    lines = [l for l in lines if l != \"\"]\n    if frame_pct:\n        if not lines or lines[0] != \"%\":\n            lines.insert(0, \"%\")\n        if lines[-1] != \"%\":\n            lines.append(\"%\")\n    return (\"\\r\\n\".join(lines) + \"\\r\\n\").encode(\"ascii\") + tail\n\n\n# extensions gardées telles que le logiciel les donne ; sans extension (Haas, Fanuc : O01001) → .nc\nEXTS = {\".nc\", \".mpf\", \".spf\", \".h\", \".i\", \".eia\", \".iso\", \".txt\", \".tap\", \".ptp\", \".apt\"}\n\n\ndef safe_name(name: str) -> str:\n    leaf = (name or \"\").replace(\"\\\\\", \"/\").split(\"/\")[-1]\n    p = pathlib.PurePosixPath(leaf)\n    ext = p.suffix if p.suffix.lower() in EXTS else \"\"\n    stem = p.stem if ext else leaf\n    stem = \"\".join(c for c in unicodedata.normalize(\"NFD\", stem) if unicodedata.category(c) != \"Mn\")\n    base = re.sub(r\"[^A-Za-z0-9_-]\", \"\", re.sub(r\"\\s+\", \"_\", stem.strip()))[:32] or \"PROGRAMME\"\n    return base.upper() + (ext or \".nc\")\n\n\ndef send_share(data: bytes, folder: str, name: str) -> str:\n    p = pathlib.Path(folder)\n    if not folder or not p.is_dir():\n        raise RuntimeError(f\"Dossier introuvable ou inaccessible : {folder!r}. \"\n                           \"Vérifiez le chemin et que le partage est monté sur ce PC.\")\n    target = p / safe_name(name)\n    tmp = target.with_suffix(\".tmp\")\n    tmp.write_bytes(data)\n    tmp.replace(target)\n    return f\"Fichier écrit : {target}\"\n\n\ndef list_share(folder: str):\n    p = pathlib.Path(folder)\n    if not folder or not p.is_dir():\n        raise RuntimeError(f\"Dossier introuvable ou inaccessible : {folder!r}.\")\n    out = []\n    for f in p.iterdir():\n        if f.is_file() and not f.name.startswith(\".\"):\n            st = f.stat()\n            out.append({\"name\": f.name, \"size\": st.st_size, \"mtime\": int(st.st_mtime * 1000)})\n    out.sort(key=lambda x: -x[\"mtime\"])\n    return out[:200]\n\n\ndef paced_send(write, data: bytes, bits_per_char: float, baud: int, is_paused):\n    \"\"\"Envoi par paquets au rythme de la liaison série, avec pause XON/XOFF.\"\"\"\n    chunk = 32\n    delay = chunk * bits_per_char / max(300, baud)\n    for i in range(0, len(data), chunk):\n        waited = 0.0\n        while is_paused():\n            time.sleep(0.05)\n            waited += 0.05\n            if waited > 120:\n                raise RuntimeError(\"La commande a suspendu la réception (XOFF) plus de 2 minutes.\")\n        write(data[i:i + chunk])\n        time.sleep(delay)\n\n\ndef char_bits(req) -> float:\n    bits = int(req.get(\"bits\") or 7)\n    parity = str(req.get(\"parity\") or \"even\")\n    stop = int(req.get(\"stop\") or 1)\n    return 1 + bits + (0 if parity == \"none\" else 1) + stop\n\n\ndef send_tcp(data: bytes, host: str, port: int, req) -> str:\n    baud = int(req.get(\"baud\") or 9600)\n    s = socket.create_connection((host, port), timeout=5)\n    s.settimeout(0.01)\n    paused = [False]\n\n    def poll():\n        try:\n            b = s.recv(64)\n            for c in b:\n                if c == XOFF:\n                    paused[0] = True\n                elif c == XON:\n                    paused[0] = False\n        except (socket.timeout, BlockingIOError):\n            pass\n        return paused[0]\n\n    try:\n        paced_send(s.sendall, data, char_bits(req), baud, poll)\n    finally:\n        s.close()\n    return f\"{len(data)} octets envoyés à {host}:{port}\"\n\n\ndef send_serial(data: bytes, device: str, req) -> str:\n    if not HAS_SERIAL:\n        raise RuntimeError(\"Module pyserial absent : pip install pyserial\")\n    baud = int(req.get(\"baud\") or 9600)\n    bits = {7: serial.SEVENBITS, 8: serial.EIGHTBITS}[int(req.get(\"bits\") or 7)]\n    parity = {\"even\": serial.PARITY_EVEN, \"odd\": serial.PARITY_ODD, \"none\": serial.PARITY_NONE}[str(req.get(\"parity\") or \"even\")]\n    stop = {1: serial.STOPBITS_ONE, 2: serial.STOPBITS_TWO}[int(req.get(\"stop\") or 1)]\n    with serial.Serial(device, baud, bytesize=bits, parity=parity, stopbits=stop, timeout=0, xonxoff=False) as sp:\n        paused = [False]\n\n        def poll():\n            b = sp.read(64)\n            for c in b:\n                if c == XOFF:\n                    paused[0] = True\n                elif c == XON:\n                    paused[0] = False\n            return paused[0]\n\n        paced_send(sp.write, data, char_bits(req), baud, poll)\n        sp.flush()\n    return f\"{len(data)} octets envoyés sur {device}\"\n\n\nQ_OK = re.compile(r\"^\\?Q\\d{3}( \\d{1,5})?$\")\n\n\ndef haas_query(host: str, port: int, cmds, timeout: float = 2.5):\n    \"\"\"Commandes Q de la collecte de données Haas (lecture seule). Réponse : texte sans caractères de contrôle.\"\"\"\n    for c in cmds:\n        if not Q_OK.match(c):\n            raise RuntimeError(f\"Commande refusée (lecture seule ?Qnnn [variable]) : {c!r}\")\n    out = []\n    s = socket.create_connection((host, port), timeout=4)\n    try:\n        for c in cmds:\n            s.sendall((c + \"\\r\\n\").encode(\"ascii\"))\n            buf, t0 = b\"\", time.time()\n            s.settimeout(0.2)\n            while time.time() - t0 < timeout:\n                try:\n                    b = s.recv(512)\n                except socket.timeout:\n                    if buf and (b\"\\n\" in buf or b\"\\x17\" in buf):\n                        break\n                    continue\n                if not b:\n                    break\n                buf += b\n                if b\"\\x17\" in buf or (buf.strip(b\"\\r\\n> \\x02\") and buf.endswith(b\"\\n\")):\n                    break\n            raw = buf.decode(\"ascii\", \"replace\")\n            if \"\\x02\" in raw:\n                raw = raw.split(\"\\x02\", 1)[1]\n            raw = raw.split(\"\\x17\", 1)[0]\n            txt = re.sub(r\"[\\x00-\\x1f]\", \" \", raw).strip().strip(\">\").strip()\n            out.append({\"cmd\": c, \"reply\": txt})\n    finally:\n        s.close()\n    return out\n\n\nclass Handler(http.server.BaseHTTPRequestHandler):\n    token = \"\"\n\n    def log_message(self, fmt, *args):\n        pass\n\n    def _head(self, code, ctype=\"application/json\"):\n        self.send_response(code)\n        self.send_header(\"Content-Type\", ctype)\n        self.send_header(\"Access-Control-Allow-Origin\", \"*\")\n        self.send_header(\"Access-Control-Allow-Headers\", \"Content-Type\")\n        self.send_header(\"Access-Control-Allow-Private-Network\", \"true\")\n        self.send_header(\"Cache-Control\", \"no-store\")\n        self.end_headers()\n\n    def _json(self, code, obj):\n        self._head(code)\n        self.wfile.write(json.dumps(obj).encode(\"utf-8\"))\n\n    def do_OPTIONS(self):\n        self._head(204, \"text/plain\")\n\n    def do_GET(self):\n        u = urllib.parse.urlparse(self.path)\n        q = urllib.parse.parse_qs(u.query)\n        if u.path != \"/status\":\n            return self._json(404, {\"ok\": False, \"error\": \"Adresse inconnue.\"})\n        if q.get(\"token\", [\"\"])[0] != self.token:\n            return self._json(403, {\"ok\": False, \"error\": \"Jeton incorrect : recopiez celui affiché par la passerelle.\"})\n        ports = []\n        if HAS_SERIAL:\n            ports = [p.device for p in serial.tools.list_ports.comports()]\n        return self._json(200, {\"ok\": True, \"version\": VERSION, \"serial\": HAS_SERIAL, \"ports\": ports,\n                                \"features\": [\"share\", \"tcp\", \"serial\", \"list\", \"haas\"],\n                                \"ctrls\": [\"haas\", \"fanuc\", \"sinumerik\", \"heidenhain\", \"num\"]})\n\n    def do_POST(self):\n        u = urllib.parse.urlparse(self.path)\n        try:\n            n = int(self.headers.get(\"Content-Length\", \"0\"))\n            req = json.loads(self.rfile.read(min(n, 5_000_000)).decode(\"utf-8\"))\n        except Exception:\n            return self._json(400, {\"ok\": False, \"error\": \"Requête illisible.\"})\n        if req.get(\"token\") != self.token:\n            return self._json(403, {\"ok\": False, \"error\": \"Jeton incorrect : recopiez celui affiché par la passerelle.\"})\n        try:\n            if u.path == \"/send\":\n                ctrl = str(req.get(\"ctrl\") or \"haas\")\n                data = ascii_iso(str(req.get(\"program\", \"\")), ctrl in (\"haas\", \"fanuc\"))\n                mode = req.get(\"mode\")\n                if mode == \"share\":\n                    msg = send_share(data, str(req.get(\"share\", \"\")), str(req.get(\"name\", \"\")))\n                elif mode == \"tcp\":\n                    msg = send_tcp(data, str(req.get(\"host\", \"\")), int(req.get(\"port\") or 4001), req)\n                elif mode == \"serial\":\n                    msg = send_serial(data, str(req.get(\"device\", \"\")), req)\n                else:\n                    return self._json(400, {\"ok\": False, \"error\": f\"Mode inconnu : {mode!r}\"})\n                print(\"  ENVOI :\", msg)\n                return self._json(200, {\"ok\": True, \"message\": msg, \"bytes\": len(data)})\n            if u.path == \"/list\":\n                return self._json(200, {\"ok\": True, \"files\": list_share(str(req.get(\"share\", \"\")))})\n            if u.path == \"/haas\":\n                cmds = [str(c) for c in (req.get(\"cmds\") or [])][:600]\n                rep = haas_query(str(req.get(\"host\", \"\")), int(req.get(\"port\") or 5051), cmds)\n                print(f\"  HAAS : {len(rep)} réponse(s) de {req.get('host')}\")\n                return self._json(200, {\"ok\": True, \"replies\": rep})\n            return self._json(404, {\"ok\": False, \"error\": \"Adresse inconnue.\"})\n        except Exception as e:\n            print(\"  ERREUR :\", e)\n            return self._json(500, {\"ok\": False, \"error\": str(e)})\n\n\ndef main():\n    ap = argparse.ArgumentParser(description=\"Passerelle AMProg (envoi des programmes à toutes les commandes, données Haas)\")\n    ap.add_argument(\"--port\", type=int, default=8765, help=\"port HTTP local (défaut 8765)\")\n    ap.add_argument(\"--token\", default=\"\", help=\"jeton fixe (défaut : jeton aléatoire)\")\n    a = ap.parse_args()\n    Handler.token = a.token or secrets.token_hex(3).upper()\n    srv = http.server.ThreadingHTTPServer((\"127.0.0.1\", a.port), Handler)\n    print(\"=\" * 64)\n    print(f\" Passerelle AMProg {VERSION}  -  http://127.0.0.1:{a.port}\")\n    print(f\" Jeton à saisir dans le logiciel : {Handler.token}\")\n    print(\" Commandes : Haas, Fanuc, Sinumerik, Heidenhain, NUM (fraisage et tournage)\")\n    print(f\" Port série local (pyserial) : {'disponible' if HAS_SERIAL else 'non installé'}\")\n    print(\" Ctrl+C pour arrêter.\")\n    print(\"=\" * 64)\n    try:\n        srv.serve_forever()\n    except KeyboardInterrupt:\n        print(\"\\nArrêt.\")\n\n\nif __name__ == \"__main__\":\n    main()\n";
-/* ============ Transfert vers les machines (noyau 1.3) ============
-   Commun au fraisage et au tournage : un profil par commande (modes possibles, format série par défaut, consignes
-   à suivre sur la machine), l'appli ne fournit que APP.xfer = {file(), call()} :
-     file()  nom du fichier enregistré ou déposé (clé USB, dossier réseau)
-     call()  nom du programme pour une réception série (O1001, %1001…)
-   (2.7) Une seule passerelle pour toutes les commandes : passerelle_amprog.py (GW_PY, téléchargeable), 127.0.0.1:8765.
-   Réglages gardés par appli dans localStorage <key>-xfer : mode, adresse de passerelle et format série PAR COMMANDE. */
+/* ============ Transfert vers les machines (noyau 1.3, refait en 2.83) ============
+   (2.83, Benoit : « on supprime la partie transfert CN … on garde cependant l'export vers une clé USB, sinon on propose un connecteur vers AMWorkshop »)
+   Deux modes, pour toutes les commandes :
+     usb   le programme est enregistré sur ce PC (clé USB), avec les consignes de la commande ;
+     amws  connecteur AMWorkshop : connexion au serveur de l'atelier (POST /api/auth/login, jeton Bearer gardé le temps de l'onglet),
+           parc CN d'AMWorkshop (GET /api/cn/machines?actives=true), envoi (POST /api/cn/envois, multipart fichiers + machines) ;
+           AMWorkshop transmet par la liaison réglée dans son parc (FTP, partage, LSV2, ligne série par convertisseur) et garde l'historique.
+   L'appli fournit APP.xfer = {file()} (nom du fichier) ; les profils XCTRL donnent les consignes de la clé USB (tournage/mazak.js ajoute XCTRL.mazak).
+   Passerelle Python, dossier réseau, RS-232 et lecture des données Haas (haaslink.js) retirés en 2.83. */
 const XMODE={
-  usb:{nm:'Clé USB',ds:'Le programme est enregistré sur ce PC, copié sur une clé puis chargé depuis le gestionnaire de programmes de la commande.',gw:false},
-  share:{nm:'Dossier réseau de la commande',ds:'La passerelle écrit le programme dans un dossier partagé du PC, déclaré sur la commande (lecteur logique Sinumerik, Net Share Haas, lecteur réseau TNC, serveur de données Fanuc). Un dossier par machine.',gw:true},
-  dir:{nm:'Dossier réseau, sans passerelle',ds:'Le logiciel écrit lui-même le programme dans le dossier partagé de la machine, choisi une fois. Chrome ou Edge, version atelier du logiciel.',gw:false},
-  tcp:{nm:'RS-232 par convertisseur Ethernet (RJ45)',ds:'Commande classique : boîtier Ethernet-série (Moxa, USR…) relié au port RS-232 de la commande, en mode serveur TCP.',gw:true},
-  webserial:{nm:'RS-232 direct depuis le navigateur',ds:'Adaptateur USB-série branché sur ce PC, sans passerelle. Chrome ou Edge, version atelier du logiciel.',gw:false},
-  serial:{nm:'RS-232 par la passerelle',ds:'Port COM du PC d’atelier piloté par la passerelle (module pyserial).',gw:true}};
-const F7E1={baud:9600,bits:7,parity:'even',stop:1,eof:'none'},F7E2={...F7E1,stop:2};
-/* profil de chaque commande : modes proposés (dans l'ordre), format série, consignes par mode */
+  usb:{nm:'Clé USB',ds:'Le programme est enregistré sur ce PC, copié sur une clé puis chargé depuis le gestionnaire de programmes de la commande.'},
+  amws:{nm:'AMWorkshop',ds:'Le programme est déposé sur le serveur AMWorkshop de l’atelier, qui l’envoie à la machine par la liaison réglée dans son parc CN et le garde dans l’historique des envois.'}};
 const XCTRL={
-  haas:{modes:['usb','share','tcp','webserial','serial'],frame:F7E1,steps:(m,c)=>({
-    usb:[`Cliquez <b>Enregistrer ${c.file}</b> et copiez le fichier sur une clé USB.`,`Sur la Haas : <b>LIST PROG</b> › onglet <b>USB</b>, sélectionnez ${c.file} puis copiez-le vers la <b>mémoire</b>.`,`Ouvrez-le et contrôlez-le en mode <b>Graphics</b> avant l’usinage.`],
-    share:[`Sur la Haas : <b>SETTING › Réseau › Net Share</b>, activez le partage (distant vers le dossier du PC, ou local).`,`Sur le PC d’atelier, lancez <b>${c.gw}</b> et recopiez le jeton.`,`Cliquez <b>Envoyer</b> : ${c.file} apparaît dans le gestionnaire de fichiers de la commande (Net Share).`],
-    tcp:[`Réglez le convertisseur en <b>serveur TCP</b> et la Haas à l’identique : <b>${c.frame}</b>, XON/XOFF.`,`Sur la Haas : <b>LIST PROG</b>, tapez <b>${c.call}</b>, puis <b>RECV RS232</b>.`,`Lancez <b>${c.gw}</b>, recopiez le jeton, puis cliquez <b>Envoyer</b>.`],
-    serial:[`Installez pyserial : <b>pip install pyserial</b>, puis lancez <b>${c.gw}</b> et recopiez le jeton.`,`Haas en <b>${c.frame}</b>, XON/XOFF. Sur la commande : <b>LIST PROG</b> › <b>${c.call}</b> › <b>RECV RS232</b>.`,`Cliquez <b>Envoyer</b>.`],
-    webserial:[`Ouvrez la version atelier du logiciel dans <b>Chrome</b> ou <b>Edge</b>.`,`Haas en <b>${c.frame}</b>, XON/XOFF. Sur la commande : <b>LIST PROG</b> › <b>${c.call}</b> › <b>RECV RS232</b>.`,`Cliquez <b>Envoyer</b> et choisissez le port série dans la fenêtre du navigateur.`]})[m]},
-  fanuc:{modes:['usb','share','tcp','webserial','serial'],frame:F7E2,label:{usb:'Clé USB ou carte mémoire'},steps:(m,c)=>({
-    usb:[`Cliquez <b>Enregistrer ${c.file}</b> et copiez le fichier sur une clé USB ou une carte mémoire (dossier racine).`,`Sur la Fanuc : mode <b>EDIT</b>, touche <b>PROG</b> › <b>[DOSSIER]</b> (ou écran ENTRÉE/SORTIE, périphérique USB MEM / M-CARD), sélectionnez ${c.file} puis <b>[F INPUT]</b> / <b>[EXEC]</b>.`,`Ouvrez ${c.call} et contrôlez-le en graphique avant l’usinage.`],
-    share:[`Fanuc avec Ethernet intégré ou serveur de données : déclarez le dossier partagé du PC comme hôte (FTP ou partage) dans l’écran de réglage Ethernet.`,`Sur le PC d’atelier, lancez <b>${c.gw}</b> et recopiez le jeton.`,`Cliquez <b>Envoyer</b>, puis lisez ${c.file} depuis l’hôte dans le répertoire de la commande.`],
-    tcp:[`Réglez le convertisseur en <b>serveur TCP</b> et la ligne série de la Fanuc à l’identique (paramètres I/O CHANNEL, code ISO) : <b>${c.frame}</b>.`,`Sur la Fanuc : mode <b>EDIT</b>, <b>PROG</b> › <b>[OPRT]</b> › <b>[READ]</b> › <b>[EXEC]</b> (la commande attend le programme).`,`Lancez <b>${c.gw}</b>, recopiez le jeton, puis cliquez <b>Envoyer</b>.`],
-    serial:[`Installez pyserial : <b>pip install pyserial</b>, puis lancez <b>${c.gw}</b> et recopiez le jeton.`,`Fanuc réglée en <b>${c.frame}</b> (I/O CHANNEL). Mode <b>EDIT</b>, <b>PROG</b> › <b>[OPRT]</b> › <b>[READ]</b> › <b>[EXEC]</b>.`,`Cliquez <b>Envoyer</b>. Le programme <b>${c.call}</b> apparaît dans le répertoire : contrôlez-le en graphique.`],
-    webserial:[`Ouvrez la version atelier du logiciel dans <b>Chrome</b> ou <b>Edge</b>.`,`Fanuc réglée en <b>${c.frame}</b>. Mode <b>EDIT</b>, <b>PROG</b> › <b>[OPRT]</b> › <b>[READ]</b> › <b>[EXEC]</b>.`,`Cliquez <b>Envoyer</b> et choisissez le port série dans la fenêtre du navigateur.`]})[m]},
-  sinumerik:{modes:['usb','share'],steps:(m,c)=>({
-    usb:[`Cliquez <b>Enregistrer ${c.file}</b> et copiez le fichier sur une clé USB formatée en FAT32.`,`Sur ${c.mach} : touche <b>Program Manager</b> › onglet <b>USB</b>, sélectionnez ${c.file} puis <b>Copier</b>.`,`Collez-le dans <b>NC › Programmes pièce</b> (ou dans le dossier de la pièce), ouvrez-le et contrôlez-le en <b>Simulation</b> avant l’usinage.`],
-    share:[`Sur le PC d’atelier, créez et partagez un dossier par machine, puis lancez <b>${c.gw}</b> et recopiez le jeton.`,`Sur ${c.mach} : <b>Mise en service › HMI › Lecteurs logiques</b>, ajoutez un lecteur réseau Windows vers ce partage (réglage fait une seule fois).`,`Cliquez <b>Envoyer</b> : ${c.file} apparaît dans le Program Manager sous ce lecteur. Exécutez-le depuis le lecteur (EES) ou copiez-le dans la mémoire NC.`]})[m]},
-  heidenhain:{modes:['usb','share'],steps:(m,c)=>({
-    usb:[`Cliquez <b>Enregistrer ${c.file}</b> et copiez le fichier sur une clé USB.`,`Sur la ${c.ctrlName} : gestion de fichiers (<b>PGM MGT</b>), ouvrez le lecteur <b>USB</b>, sélectionnez ${c.file} et copiez-le vers <b>TNC:\\nc_prog</b>.`,`Ouvrez-le et contrôlez-le en <b>Test de programme</b> (avec le BLK FORM) avant l’usinage.`],
-    share:[`Sur la ${c.ctrlName} : <b>PGM MGT</b> › <b>Réseau</b>, montez le dossier partagé du PC comme lecteur réseau (réglage fait une seule fois).`,`Sur le PC d’atelier, lancez <b>${c.gw}</b> et recopiez le jeton.`,`Cliquez <b>Envoyer</b> : ${c.file} apparaît dans le lecteur réseau ; copiez-le vers TNC:\\nc_prog ou exécutez-le depuis le lecteur.`]})[m]},
-  num:{modes:['webserial','serial','tcp'],frame:F7E1,steps:(m,c)=>[
-    `Relevez le format de la ligne série dans les paramètres machine de votre NUM (souvent 7 bits, parité paire) et réglez-le ci-dessus : <b>${c.frame}</b>.`,
-    `Sur la NUM 1060, placez la commande en <b>réception de programme par la ligne série</b> (menu d’entrée-sortie des programmes, selon la configuration de votre tour).`,
-    m==='webserial'?`Cliquez <b>Envoyer</b> et choisissez le port série dans la fenêtre du navigateur.`:`${m==='serial'?'Installez pyserial (<b>pip install pyserial</b>), puis l':'Réglez le convertisseur en serveur TCP. L'}ancez <b>${c.gw}</b> sur le PC d’atelier, recopiez le jeton, puis cliquez <b>Envoyer</b>.`,
-    `Le programme <b>${c.call}</b> apparaît dans le répertoire de la NUM. Contrôlez-le en graphique avant de l’exécuter.`]}};
-const XSER=['tcp','webserial','serial'];
-const GW_NAME='passerelle_amprog.py',gwDefault=()=>'http://127.0.0.1:8765';
-/* réglages, avec reprise des réglages des versions précédentes (un seul mode / une seule adresse par appli) */
+  haas:{steps:(m,c)=>({usb:[`Cliquez <b>Enregistrer ${c.file}</b> et copiez le fichier sur une clé USB.`,`Sur la Haas : <b>LIST PROG</b> › onglet <b>USB</b>, sélectionnez ${c.file} puis copiez-le vers la <b>mémoire</b>.`,`Ouvrez-le et contrôlez-le en mode <b>Graphics</b> avant l’usinage.`]})[m]},
+  fanuc:{label:{usb:'Clé USB ou carte mémoire'},steps:(m,c)=>({usb:[`Cliquez <b>Enregistrer ${c.file}</b> et copiez le fichier sur une clé USB ou une carte mémoire (dossier racine).`,`Sur la Fanuc : mode <b>EDIT</b>, touche <b>PROG</b> › <b>[DOSSIER]</b> (ou écran ENTRÉE/SORTIE, périphérique USB MEM / M-CARD), sélectionnez ${c.file} puis <b>[F INPUT]</b> / <b>[EXEC]</b>.`,`Ouvrez ${c.call} et contrôlez-le en graphique avant l’usinage.`]})[m]},
+  sinumerik:{steps:(m,c)=>({usb:[`Cliquez <b>Enregistrer ${c.file}</b> et copiez le fichier sur une clé USB formatée en FAT32.`,`Sur ${c.mach} : touche <b>Program Manager</b> › onglet <b>USB</b>, sélectionnez ${c.file} puis <b>Copier</b>.`,`Collez-le dans <b>NC › Programmes pièce</b> (ou dans le dossier de la pièce), ouvrez-le et contrôlez-le en <b>Simulation</b> avant l’usinage.`]})[m]},
+  heidenhain:{steps:(m,c)=>({usb:[`Cliquez <b>Enregistrer ${c.file}</b> et copiez le fichier sur une clé USB.`,`Sur la ${c.ctrlName} : gestion de fichiers (<b>PGM MGT</b>), ouvrez le lecteur <b>USB</b>, sélectionnez ${c.file} et copiez-le vers <b>TNC:\\nc_prog</b>.`,`Ouvrez-le et contrôlez-le en <b>Test de programme</b> (avec le BLK FORM) avant l’usinage.`]})[m]},
+  num:{steps:(m,c)=>({usb:[`Cliquez <b>Enregistrer ${c.file}</b>.`,`Chargez-le sur la NUM par le moyen habituel de l’atelier, ou passez par <b>AMWorkshop</b> (ligne série par convertisseur Ethernet).`,`Le programme <b>${c.call}</b> apparaît dans le répertoire de la NUM. Contrôlez-le en graphique avant de l’exécuter.`]})[m]}};
+const XMODES=['usb','amws'];
+/* réglages par appli (localStorage <key>-xfer, v 3) : mode par commande, adresse du serveur AMWorkshop, identifiant ; machine AMWorkshop de chaque machine du parc : M.amws */
 let XF=(()=>{let o={};try{o=JSON.parse(localStorage.getItem(APP.key+'-xfer')||'{}')||{};}catch(e){}
-  if(o.v===2)return{modes:{},gw:{},frames:{},...o};const n={v:2,token:o.token||'',host:o.host||'192.168.1.60',port:o.port||4001,device:o.device||'COM1',modes:{},gw:{},frames:{}};
-  Object.keys(XCTRL).forEach(c=>{const P=XCTRL[c],old=c==='sinumerik'&&o.smode?o.smode:o.mode==='usbf'?'usb':o.mode;if(old&&P.modes.includes(old))n.modes[c]=old;
-    const g=c==='sinumerik'&&APP.id==='to'?o.gws:o.gw;if(g)n.gw[c]=g;
-    if(P.frame&&(o.baud||o.bits))n.frames[c]={...P.frame,...(o.baud?{baud:+o.baud}:{}),...(APP.id==='to'?{bits:+(o.bits||7),parity:o.parity||'even',stop:+(o.stop||P.frame.stop),eof:o.eof||'none'}:{})};});
-  return n;})();
-/* (2.7) l'ancienne passerelle_num.py écoutait sur 8766 : cette adresse par défaut est oubliée au profit de passerelle_amprog.py (8765) */
-Object.keys(XF.gw||{}).forEach(c=>{if(/^(http:\/\/)?(127\.0\.0\.1|localhost):8766\/?$/.test(String(XF.gw[c]).trim()))delete XF.gw[c];});
+  const modes={};Object.entries(o.modes||{}).forEach(([c,m])=>{if(XMODES.includes(m))modes[c]=m;});return{v:3,modes,url:o.url||'',login:o.login||''};})();
 const saveXF=()=>{try{localStorage.setItem(APP.key+'-xfer',JSON.stringify(XF));}catch(e){}};
-const inFrame=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
-const xCtrl=()=>{const P0=XCTRL[CTRL()]||XCTRL.haas,sk=(APP.xfer.skip||{})[CTRL()],M0=sk?P0.modes.filter(m=>!sk.includes(m)):P0.modes;
-  /* dossier réseau sans passerelle : proposé à côté du mode dossier réseau */const modes=M0.flatMap(m=>m==='share'?['share','dir']:[m]);return{...P0,modes};};
-/* nom transmis : nom de programme pour une réception série (et pour le dossier réseau quand l'appli le demande), sinon nom de fichier */
-const xName=m=>XSER.includes(m)||(m==='share'&&(APP.xfer.shareCall||[]).includes(CTRL()))?APP.xfer.call():APP.xfer.file();
-const xMode=()=>{const P=xCtrl(),k=XF.modes[CTRL()];return P.modes.includes(k)?k:P.modes[0];};
-const xFrame=()=>({...(xCtrl().frame||F7E1),...(XF.frames[CTRL()]||{})});
-const xGw=()=>XF.gw[CTRL()]||gwDefault();
-const frameTxt=f=>`${f.baud} bauds, ${f.bits} bits, parité ${{even:'paire',odd:'impaire',none:'sans'}[f.parity]||f.parity}, ${f.stop} stop`;
-function xlog(m,cls){const l=$('#xlog');if(!l)return;const d=document.createElement('div');if(cls)d.className=cls;d.textContent=`${new Date().toLocaleTimeString('fr-FR')}  ${m}`;l.appendChild(d);l.scrollTop=l.scrollHeight;}
-function renderXfer(){const box=$('#xfer');if(!box)return;const c=CTRL(),P=xCtrl(),m=xMode(),M=curMach(),fr=xFrame(),file=APP.xfer.file(),call=APP.xfer.call(),gw=GW_NAME;
-  const fx=(k,l,v,t='text',ph='',at='data-x')=>`<div class="f"><label for="xf_${k}">${l}</label><input id="xf_${k}" type="${t}" ${at}="${k}" value="${esc(v)}" placeholder="${esc(ph)}"></div>`;
-  const sx=(k,l,opts)=>`<div class="f"><label for="xf_${k}">${l}</label><select id="xf_${k}" data-xfr="${k}">${opts.map(([a,b])=>`<option value="${a}"${String(fr[k])===String(a)?' selected':''}>${b}</option>`).join('')}</select></div>`;
-  let fields='';
-  if(XMODE[m].gw)fields+=fx('gw','Adresse de la passerelle',xGw(),'text',gwDefault())+fx('token','Jeton affiché par la passerelle',XF.token,'text','ex. 3F9A1C');
-  if(m==='share')fields+=`<div class="f wide"><label for="xf_share">Dossier partagé de ${esc(M.name)}</label><input id="xf_share" type="text" data-xm="share" value="${esc(M.share||'')}" placeholder="${c==='haas'?'\\\\PC-ATELIER\\HaasNC':'D:\\CN\\'+esc(M.name.replace(/\s+/g,''))}"></div>`;
-  if(m==='tcp')fields+=fx('host','IP du convertisseur',XF.host,'text','192.168.1.60')+fx('port','Port TCP',XF.port,'number','4001');
-  if(m==='serial')fields+=fx('device','Port série',XF.device,'text','COM3 ou /dev/ttyUSB0');
-  if(XSER.includes(m))fields+=sx('baud','Débit',[1200,2400,4800,9600,19200,38400,57600,115200].map(b=>[b,b+' bauds']))+sx('bits','Bits de données',[[7,'7'],[8,'8']])+sx('parity','Parité',[['even','Paire'],['odd','Impaire'],['none','Sans']])+sx('stop','Bits de stop',[[1,'1'],[2,'2']])
-    +sx('eof','Fin de transmission',[['none','Rien'],['xoff','Caractère XOFF (DC3)'],['pct','Ligne %']]);
-  const cx={file:esc(file),call:esc(call),gw:esc(gw),mach:esc(M.name),ctrlName:esc(ctrlLabel()),frame:frameTxt(fr)},steps=m==='dir'?xDirSteps(P,cx):P.steps(m,cx);
-  box.innerHTML=`<h3>Transfert vers ${esc(M.name)}</h3>
-    <div class="modes">${P.modes.map(x=>`<button type="button" class="mode${x===m?' on':''}" data-xmode="${x}"><span class="dot"></span><span><b>${(P.label&&P.label[x])||XMODE[x].nm}</b><small>${XMODE[x].ds}</small></span></button>`).join('')}</div>
-    ${fields?`<div class="fields">${fields}</div>`:''}
-    <ol>${steps.map(t=>`<li>${t}</li>`).join('')}</ol>
-    <div class="row-acts">${XMODE[m].gw?'<button type="button" id="xTest">Tester la passerelle</button>':''}${XMODE[m].gw&&typeof GW_PY==='string'?`<button type="button" id="xGwDl" title="Script Python à lancer sur le PC d’atelier (python ${esc(gw)})">Télécharger ${esc(gw)}</button>`:''}${m==='dir'?`<button type="button" id="xDirPick">${xDirName(M)?'Changer de dossier':'Choisir le dossier'}</button>`:''}<button type="button" class="primary send" id="xSend">${m==='usb'?`Enregistrer ${esc(file)}`:`Envoyer ${esc(xName(m))} à ${esc(M.name)}`}</button></div>
-    <div class="xbar"><i id="xprog"></i></div>
-    <div class="xlog" id="xlog" aria-live="polite"></div>`;
-  if(inFrame&&m!=='usb')xlog('Page publiée : le navigateur y bloque l’accès au réseau local et aux ports série. Utilisez la version atelier (bouton Version atelier) sur le PC d’atelier pour envoyer.');}
-const ctrlLabel=()=>typeof ctrlName==='function'?ctrlName():(APP.mach&&APP.mach.ctrls[CTRL()])||CTRL();
-const gwURL=p=>String(xGw()).replace(/\/+$/,'')+p;
-const xBlocked=()=>xlog(inFrame?'Envoi impossible depuis la page publiée : ouvrez la version atelier du logiciel sur le PC d’atelier.':'Passerelle injoignable : vérifiez qu’elle est lancée et que l’adresse est correcte.','err');
-async function xTest(){try{const r=await fetch(gwURL('/status?token='+encodeURIComponent(XF.token)));const j=await r.json();
-  if(j.ok)xlog(`Passerelle ${j.version||''} prête.${j.serial?` Ports série : ${(j.ports||[]).join(', ')||'aucun'}.`:j.serial===false?' Module pyserial absent : seul le mode convertisseur est disponible.':''}`,'ok');else xlog(j.error,'err');}catch(e){xBlocked();}}
-/* texte envoyé : ASCII (accents retirés), fin de ligne CR LF, fin de transmission selon le format série */
-function xText(ser){let t=GEN.lines.join('\r\n').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E\r\n]/g,'?')+'\r\n';if(ser){const f=xFrame();if(f.eof==='pct')t+='%\r\n';if(f.eof==='xoff')t+='\x13';}return t;}
-async function xSend(){const M=curMach(),m=xMode(),file=APP.xfer.file(),call=APP.xfer.call(),ser=XSER.includes(m),prog=xText(ser),f=xFrame();
-  if(GEN.warns.length)xlog(`Attention : ${GEN.warns.length} alerte(s) dans le programme. Vérifiez-le sur la commande.`);
-  if(m==='usb'){if(await saveFile(file,prog,'text/plain')){xlog(`${file} enregistré (${GEN.lines.length} blocs).`,'ok');toast(`${file} enregistré`);}else xlog('Enregistrement refusé ici : utilisez « Copier le code » et collez-le dans un fichier '+file+'.','err');return;}
-  if(m==='webserial')return xWebSerial(prog,f);
-  if(m==='dir')return xDirSend(M,xText(false));
-  if(m==='share'&&!String(M.share||'').trim()){xlog(`Renseignez le dossier partagé de ${M.name}.`,'err');return;}
-  const name=xName(m);xlog(`Envoi de ${name} vers ${M.name} (${GEN.lines.length} blocs${ser&&m!=='share'?', '+frameTxt(f):''})…`);$('#xprog').style.width='30%';
-  try{const r=await fetch(gwURL('/send'),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:XF.token,mode:m,ctrl:CTRL(),name,program:prog,share:M.share,host:XF.host,port:+XF.port,device:XF.device,baud:+f.baud,bits:+f.bits,parity:f.parity,stop:+f.stop})});
-    const j=await r.json();$('#xprog').style.width=j.ok?'100%':'0';xlog(j.ok?j.message:j.error,j.ok?'ok':'err');if(j.ok)toast(`${name} transmis à ${M.name}`);}
-  catch(e){$('#xprog').style.width='0';xBlocked();}}
-async function xWebSerial(prog,f){
-  if(!('serial' in navigator)){xlog(inFrame?'Port série indisponible dans la page publiée : ouvrez la version atelier dans Chrome ou Edge.':'Ce navigateur ne gère pas les ports série : utilisez Chrome ou Edge.','err');return;}
-  let port;try{port=await navigator.serial.requestPort();}catch(e){xlog('Aucun port choisi.','err');return;}
-  try{await port.open({baudRate:+f.baud,dataBits:+f.bits,parity:f.parity,stopBits:+f.stop,flowControl:'none',bufferSize:4096});}catch(e){xlog('Ouverture du port impossible : '+e.message,'err');return;}
-  let paused=false,done=false;const reader=port.readable.getReader();
-  (async()=>{try{while(!done){const{value,done:d}=await reader.read();if(d)break;for(const b of value){if(b===0x13)paused=true;if(b===0x11)paused=false;}}}catch(e){}})();
-  const w=port.writable.getWriter(),data=new TextEncoder().encode(prog),sleep=ms=>new Promise(r=>setTimeout(r,ms)),chunk=32,dt=chunk*(2+(+f.bits)+(f.parity==='none'?0:1)+(+f.stop))*1000/+f.baud;
-  xlog(`Envoi série ${frameTxt(f)}, XON/XOFF…`);
-  try{for(let i=0;i<data.length;i+=chunk){let t=0;while(paused){await sleep(50);if((t+=50)>120000)throw new Error('XOFF prolongé : la commande ne reçoit plus');}
-      await w.write(data.slice(i,i+chunk));await sleep(dt);$('#xprog').style.width=Math.round(100*Math.min(1,(i+chunk)/data.length))+'%';}
-    xlog(`${data.length} octets envoyés.`,'ok');toast('Programme transmis');}
-  catch(e){xlog('Envoi interrompu : '+e.message,'err');}
-  finally{done=true;try{w.releaseLock();await reader.cancel();reader.releaseLock();await port.close();}catch(e){}}}
-$('#xfer').addEventListener('click',e=>{const b=e.target.closest('[data-xmode]');if(b){XF.modes[CTRL()]=b.dataset.xmode;saveXF();renderXfer();return;}
-  if(e.target.closest('#xTest'))xTest();if(e.target.closest('#xSend'))xSend();if(e.target.closest('#xDirPick'))xDirGet(curMach(),true,true).then(h=>{if(h){xlog(`Dossier choisi : ${h.name}.`,'ok');renderXfer();}}).catch(er=>xlog('Dossier non choisi : '+er.message,'err'));
-  if(e.target.closest('#xGwDl'))saveFile(GW_NAME,GW_PY,'text/x-python').then(ok=>{if(ok)xlog(`${GW_NAME} enregistré : lancez-le sur le PC d’atelier (python ${GW_NAME}) et recopiez le jeton affiché.`,'ok');});});
-$('#xfer').addEventListener('input',e=>{const t=e.target,km=t.dataset.xm;if(km){curMach()[km]=t.value;save();return;}const k=t.dataset.x;if(!k)return;
-  if(k==='gw')XF.gw[CTRL()]=t.value;else XF[k]=t.value;saveXF();});
-$('#xfer').addEventListener('change',e=>{const k=e.target.dataset.xfr;if(!k)return;const c=CTRL(),v=e.target.value;XF.frames[c]={...xFrame(),[k]:k==='parity'||k==='eof'?v:+v};saveXF();renderXfer();});
-/* ---------- dossier réseau sans passerelle (File System Access, Chrome / Edge, version atelier) ----------
-   Le dossier de chaque machine est choisi une fois (gardé dans IndexedDB, base amprog) ; fichier : Haas et Fanuc → <programme>.nc encadré
-   par %, sinon le nom de fichier de l'appli ; écriture par fichier temporaire puis remplacement ; contenu du dossier listé après l'envoi. */
+/* petite base IndexedDB (amprog / kv) : gardée en 2.83 pour le fichier projet ouvert (core/fichier.js) */
 const xIdb=(op,key,val)=>new Promise((res,rej)=>{let r;try{r=indexedDB.open('amprog',1);}catch(e){rej(e);return;}r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>rej(r.error);
   r.onsuccess=()=>{try{const tx=r.result.transaction('kv',op==='get'?'readonly':'readwrite'),st=tx.objectStore('kv'),q=op==='get'?st.get(key):st.put(val,key);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);}catch(e){rej(e);}};});
-const XDIR={};
-const xDirKey=M=>APP.key+'-xdir-'+(M.id||M.name);
-const xDirName=M=>{const h=XDIR[xDirKey(M)];return h?h.name:'';};
-async function xDirGet(M,ask,pick){const k=xDirKey(M);let h=pick?null:(XDIR[k]||await xIdb('get',k).catch(()=>null));
-  if(!h){if(!ask)return null;if(!window.showDirectoryPicker)throw new Error(inFrame?'page publiée : ouvrez la version atelier dans Chrome ou Edge':'ce navigateur ne permet pas d’écrire dans un dossier : utilisez Chrome ou Edge');
-    h=await window.showDirectoryPicker({id:'amprog-cn',mode:'readwrite'});try{await xIdb('put',k,h);}catch(e){}}
-  let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'){if(!ask)return null;p=await h.requestPermission({mode:'readwrite'});if(p!=='granted')throw new Error('autorisation d’écriture refusée');}
-  XDIR[k]=h;return h;}
-const xDirFile=()=>{const c=CTRL();return(APP.xfer.shareCall||[]).includes(c)?String(APP.xfer.call()).replace(/[^A-Za-z0-9_-]/g,'').toUpperCase()+'.nc':APP.xfer.file();};
-function xDirSteps(P,c){const sh=(P.steps('share',c)||[]).slice(-1)[0]||'';
-  return[`Ouvrez la version atelier du logiciel dans <b>Chrome</b> ou <b>Edge</b> sur le PC qui voit le dossier partagé de ${c.mach}.`,`Cliquez <b>Envoyer</b> : la première fois, choisissez ce dossier (il est retenu pour ${c.mach}) et autorisez l’écriture.`,sh.replace(/lancez <b>[^<]*<\/b> et recopiez le jeton\.?/,'').replace(/^Cliquez <b>Envoyer<\/b> : /,'')||`Le programme apparaît dans le gestionnaire de fichiers de la commande.`];}
-async function xDirSend(M,txt){const c=CTRL(),name=xDirFile();let h;try{h=await xDirGet(M,true,false);}catch(e){xlog('Envoi impossible : '+e.message+'.','err');return;}if(!h){xlog('Choisissez le dossier partagé de la machine.','err');return;}
-  if(['haas','fanuc'].includes(c)){let L=txt.split('\r\n').filter(l=>l!=='');if(L[0]!=='%')L.unshift('%');if(L[L.length-1]!=='%')L.push('%');txt=L.join('\r\n')+'\r\n';}
-  $('#xprog').style.width='30%';
-  try{const tmp=name+'.tmp',fh=await h.getFileHandle(tmp,{create:true}),w=await fh.createWritable();await w.write(txt);await w.close();
-    if(typeof fh.move==='function'){try{await h.removeEntry(name);}catch(e){}await fh.move(name);}else{const f2=await h.getFileHandle(name,{create:true}),w2=await f2.createWritable();await w2.write(txt);await w2.close();try{await h.removeEntry(tmp);}catch(e){}}
-    $('#xprog').style.width='100%';xlog(`${name} écrit dans le dossier ${h.name} (${txt.length} octets).`,'ok');toast(`${name} transmis à ${M.name}`);
-    const L=[];for await(const [n,e] of h.entries()){if(e.kind!=='file'||n.endsWith('.tmp'))continue;try{const f=await e.getFile();L.push([n,f.size,f.lastModified]);}catch(er){}}
-    L.sort((a,b)=>b[2]-a[2]);if(L.length)xlog(`Dans le dossier : ${L.slice(0,8).map(([n,sz,t])=>`${n} (${new Date(t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})})`).join(' · ')}${L.length>8?` … ${L.length} fichiers`:''}`);}
-  catch(e){$('#xprog').style.width='0';xlog('Écriture impossible : '+e.message,'err');}}
+const inFrame=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
+const xCtrl=()=>({...(XCTRL[CTRL()]||XCTRL.haas),modes:XMODES});
+const xMode=()=>XMODES.includes(XF.modes[CTRL()])?XF.modes[CTRL()]:'usb';
+function xlog(m,cls){const l=$('#xlog');if(!l)return;const d=document.createElement('div');if(cls)d.className=cls;d.textContent=`${new Date().toLocaleTimeString('fr-FR')}  ${m}`;l.appendChild(d);l.scrollTop=l.scrollHeight;}
+const ctrlLabel=()=>typeof ctrlName==='function'?ctrlName():(APP.mach&&APP.mach.ctrls[CTRL()])||CTRL();
+/* texte du programme : ASCII (accents retirés), fin de ligne CR LF ; Haas et Fanuc encadrés par % pour l'envoi */
+function xText(pct){let t=GEN.lines.join('\r\n').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x20-\x7E\r\n]/g,'?')+'\r\n';
+  if(pct){let L=t.split('\r\n').filter(l=>l!=='');if(L[0]!=='%')L.unshift('%');if(L[L.length-1]!=='%')L.push('%');t=L.join('\r\n')+'\r\n';}return t;}
+
+/* ---------- connecteur AMWorkshop ---------- */
+const AW={tok:'',user:null,machines:null,busy:false};
+try{AW.tok=sessionStorage.getItem(APP.key+'-amws')||'';}catch(e){}
+const awSave=()=>{try{if(AW.tok)sessionStorage.setItem(APP.key+'-amws',AW.tok);else sessionStorage.removeItem(APP.key+'-amws');}catch(e){}};
+const awURL=p=>String(XF.url||'').trim().replace(/\/+$/,'').replace(/\/api$/,'')+p;
+/* extensions acceptées par AMWorkshop (backend/app/cn/protocoles.py, EXTENSIONS) : sinon .nc ajouté au nom */
+const AW_EXT=['.nc','.cnc','.tap','.iso','.mpf','.spf','.h','.i','.din','.eia','.gcode','.ngc','.txt','.prg','.pgm','.min'];
+const awFile=()=>{const f=String(APP.xfer.file()||'programme'),e=(f.match(/\.[^.]+$/)||[''])[0].toLowerCase();return AW_EXT.includes(e)?f:f+'.nc';};
+const awNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+class AWErr extends Error{constructor(m,st){super(m);this.st=st;}}
+async function awFetch(p,o={}){if(!String(XF.url||'').trim())throw new AWErr('renseignez l’adresse du serveur AMWorkshop');
+  let r;try{r=await fetch(awURL(p),{...o,headers:{...(o.headers||{}),...(AW.tok?{Authorization:'Bearer '+AW.tok}:{})}});}
+  catch(e){throw new AWErr(inFrame?'la page publiée ne peut pas joindre le réseau de l’atelier : ouvrez la version atelier du logiciel':'serveur AMWorkshop injoignable (adresse, serveur lancé, accès autorisé à AMProg)');}
+  let j=null;try{j=await r.json();}catch(e){}
+  if(r.status===401&&AW.tok){AW.tok='';AW.user=null;AW.machines=null;awSave();}
+  if(!r.ok){const d=j&&j.detail,m=typeof d==='string'?d:Array.isArray(d)?d.map(x=>x.msg).join(' ; '):'';
+    throw new AWErr(r.status===401?(m||'session expirée : reconnectez-vous'):r.status===403?'votre compte AMWorkshop n’a pas le droit « Programmes CN »':(m||'erreur '+r.status),r.status);}
+  return j;}
+async function awLogin(login,pwd){const b=new URLSearchParams({username:login,password:pwd});AW.tok='';
+  const j=await awFetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b.toString()});
+  AW.tok=j.access_token||'';awSave();XF.login=login;saveXF();await awLoad();}
+async function awLoad(){AW.user=await awFetch('/api/auth/moi');AW.machines=await awFetch('/api/cn/machines?actives=true');}
+const awLogout=()=>{AW.tok='';AW.user=null;AW.machines=null;awSave();};
+/* machine AMWorkshop de la machine courante : réglage gardé, sinon même nom */
+function awMach(M){const L=AW.machines||[];let m=L.find(x=>x.id===+M.amws);if(!m){const n=awNorm(M.name);m=L.find(x=>awNorm(x.code)===n)||L.find(x=>n&&(awNorm(x.code).includes(n)||n.includes(awNorm(x.code))));}return m||null;}
+const awName=x=>x.code+(x.designation||x.nom?' · '+(x.designation||x.nom):'');
+function awHTML(M,cx){const L=AW.machines,m=L&&awMach(M);
+  const f=(k,l,v,t,ph,x='')=>`<div class="f"><label for="xf_${k}">${l}</label><input id="xf_${k}" type="${t}" value="${esc(v)}" placeholder="${esc(ph)}" ${x}></div>`;
+  let h=`<div class="fields">${f('url','Adresse du serveur AMWorkshop',XF.url,'text','http://serveur-atelier:8000','data-x="url"')}`;
+  if(!AW.tok)h+=f('login','Identifiant',XF.login,'text','','data-x="login" autocomplete="username"')+f('pwd','Mot de passe','','password','','autocomplete="current-password"');
+  else h+=`<div class="f wide"><label for="xf_awm">Machine dans AMWorkshop${AW.user?` (connecté : ${esc(AW.user.nom||AW.user.login)})`:''}</label><select id="xf_awm" data-awm>${L&&L.length?
+      `${m?'':'<option value="">Choisissez la machine</option>'}${L.map(x=>`<option value="${x.id}"${m&&m.id===x.id?' selected':''}>${esc(awName(x))}</option>`).join('')}`:'<option value="">Aucune machine dont la liaison est activée</option>'}</select></div>`;
+  h+=`</div><ol>${[`AMWorkshop envoie le programme <b>${esc(awFile())}</b> à la machine choisie par la liaison réglée dans son parc CN (FTP, partage réseau, LSV2, ligne série) et le garde dans l’historique des envois.`,
+    AW.tok?`Choisissez la machine de l’atelier qui correspond à ${cx.mach}, puis cliquez <b>Envoyer</b>.`:'Connectez-vous avec votre compte AMWorkshop (droit « Programmes CN »).',
+    `Sur la commande, ouvrez le programme et contrôlez-le en simulation avant l’usinage.`].map(t=>`<li>${t}</li>`).join('')}</ol>`;
+  h+=`<div class="row-acts">${AW.tok?'<button type="button" id="xAwOut">Se déconnecter</button><button type="button" id="xAwRe">Actualiser la liste</button>':''}${AW.tok?`<button type="button" class="primary send" id="xSend"${m?'':' disabled'}>Envoyer ${esc(awFile())}${m?' à '+esc(m.code):''}</button>`:'<button type="button" class="primary" id="xAwIn">Se connecter</button>'}</div>`;
+  return h;}
+async function awSend(M){const m=awMach(M);if(!m){xlog('Choisissez la machine AMWorkshop.','err');return;}const name=awFile(),c=CTRL();
+  if(GEN.warns.length)xlog(`Attention : ${GEN.warns.length} alerte(s) dans le programme. Vérifiez-le sur la commande.`);
+  const fd=new FormData();fd.append('fichiers',new Blob([xText(['haas','fanuc'].includes(c))],{type:'text/plain'}),name);fd.append('machines',String(m.id));
+  xlog(`Envoi de ${name} à ${m.code} par AMWorkshop (${GEN.lines.length} blocs)…`);$('#xprog').style.width='30%';
+  try{const r=await awFetch('/api/cn/envois',{method:'POST',body:fd});const e=(r||[])[0]||{};$('#xprog').style.width=e.succes?'100%':'0';
+    if(e.succes){xlog(`${name} transmis à ${m.code} (historique AMWorkshop).`,'ok');toast(`${name} transmis à ${m.code}`);}else xlog(`${m.code} : envoi refusé${e.detail?' : '+e.detail:''}. Le fichier reste dans l’historique AMWorkshop.`,'err');}
+  catch(er){$('#xprog').style.width='0';xlog('Envoi impossible : '+er.message+'.','err');if(er.st===401)renderXfer();}}
+
+function renderXfer(){const box=$('#xfer');if(!box)return;const P=xCtrl(),m=xMode(),M=curMach(),file=APP.xfer.file(),call=APP.xfer.call?APP.xfer.call():file;
+  const cx={file:esc(file),call:esc(call),mach:esc(M.name),ctrlName:esc(ctrlLabel())};const keep=$('#xlog')?$('#xlog').innerHTML:'';
+  box.innerHTML=`<h3>Transfert vers ${esc(M.name)}</h3>
+    <div class="modes">${P.modes.map(x=>`<button type="button" class="mode${x===m?' on':''}" data-xmode="${x}"><span class="dot"></span><span><b>${(P.label&&P.label[x])||XMODE[x].nm}</b><small>${XMODE[x].ds}</small></span></button>`).join('')}</div>
+    ${m==='amws'?awHTML(M,cx):`<ol>${(P.steps('usb',cx)||[]).map(t=>`<li>${t}</li>`).join('')}</ol><div class="row-acts"><button type="button" class="primary send" id="xSend">Enregistrer ${esc(file)}</button></div>`}
+    <div class="xbar"><i id="xprog"></i></div>
+    <div class="xlog" id="xlog" aria-live="polite"></div>`;
+  if(keep)$('#xlog').innerHTML=keep;
+  if(m==='amws'&&AW.tok&&!AW.machines&&!AW.busy){AW.busy=true;awLoad().then(()=>{AW.busy=false;renderXfer();}).catch(er=>{AW.busy=false;xlog('AMWorkshop : '+er.message+'.','err');if(!AW.tok)renderXfer();});}
+  if(m==='amws'&&inFrame)xlog('Page publiée : le navigateur y bloque l’accès au réseau de l’atelier. Utilisez la version atelier du logiciel (bouton Version atelier) pour envoyer par AMWorkshop.');}
+async function xSend(){const M=curMach(),m=xMode(),file=APP.xfer.file();
+  if(m==='amws')return awSend(M);
+  if(GEN.warns.length)xlog(`Attention : ${GEN.warns.length} alerte(s) dans le programme. Vérifiez-le sur la commande.`);
+  if(await saveFile(file,xText(false),'text/plain')){xlog(`${file} enregistré (${GEN.lines.length} blocs).`,'ok');toast(`${file} enregistré`);}else xlog('Enregistrement refusé ici : utilisez « Copier le code » et collez-le dans un fichier '+file+'.','err');}
+$('#xfer').addEventListener('click',async e=>{const b=e.target.closest('[data-xmode]');if(b){XF.modes[CTRL()]=b.dataset.xmode;saveXF();renderXfer();return;}
+  if(e.target.closest('#xSend'))xSend();
+  if(e.target.closest('#xAwOut')){awLogout();xlog('Déconnecté d’AMWorkshop.');renderXfer();}
+  if(e.target.closest('#xAwRe')){AW.machines=null;renderXfer();}
+  if(e.target.closest('#xAwIn')){const lg=($('#xf_login')||{}).value||'',pw=($('#xf_pwd')||{}).value||'';if(!lg||!pw){xlog('Identifiant et mot de passe AMWorkshop requis.','err');return;}
+    try{await awLogin(lg.trim(),pw);xlog(`Connecté à AMWorkshop : ${AW.machines.length} machine(s) dont la liaison est activée.`,'ok');}catch(er){xlog('Connexion impossible : '+er.message+'.','err');}renderXfer();}});
+$('#xfer').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='xf_pwd'){const b=$('#xAwIn');if(b)b.click();}});
+$('#xfer').addEventListener('input',e=>{const k=e.target.dataset.x;if(!k)return;XF[k]=e.target.value;if(k==='url'&&AW.tok){awLogout();}saveXF();});
+$('#xfer').addEventListener('change',e=>{if(e.target.dataset.x==='url')renderXfer();if(!e.target.hasAttribute('data-awm'))return;const M=curMach();M.amws=+e.target.value||'';save();if(typeof parcPut==='function')parcPut(APP.key,state.machines);renderXfer();});
 /* ---------- Fichier projet : Ouvrir, Enregistrer, Enregistrer sous (noyau 2.6) ----------
    Version atelier dans Chrome ou Edge (File System Access) : la boîte « Enregistrer sous » du système choisit le dossier et le nom ;
    le fichier est retenu (IndexedDB amprog, <key>-projh) et Enregistrer / Ctrl+S le réécrit sans rien demander.
@@ -15896,65 +15856,6 @@ function opBox(i){let mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-I
   if(!n)return null;const raw={mn:mn.slice(),mx:mx.slice()};for(let k=0;k<3;k++){const e=Math.max(3,(mx[k]-mn[k])*.08);if(mx[k]-mn[k]<6){const c=(mn[k]+mx[k])/2;mn[k]=c-6;mx[k]=c+6;}else{mn[k]-=e;mx[k]+=e;}}return{mn,mx,raw};}
 function soloLabel(i,B){const op=state.ops[i];if(!op)return'';const r=B&&B.raw,f=(a,b)=>`${num(Math.round(a*10)/10)}…${num(Math.round(b*10)/10)}`;
   return`Op. ${i+1} · ${opLabel(op)}${r?` · X ${f(r.mn[0],r.mx[0])} · Y ${f(r.mn[1],r.mx[1])} · Z ${f(r.mn[2],r.mx[2])}`:''}`;}
-/* ============ Liaison de données Haas NGC (onglet Code CN, machine à commande Haas) ============
-   Par la passerelle AMProg (passerelle_amprog.py, POST /haas) : commandes Q de la collecte de données Haas (réglage 143 = port TCP de la
-   commande, 5051 par défaut ici), lecture seule. ?Q100 numéro de série, ?Q101 version, ?Q104 mode, ?Q500 état / programme / pièces,
-   ?Q600 n variable n : correcteurs d'outils (variables héritées : longueur géométrie #2001-#2200, usure #2201-#2400, Ø ou rayon géométrie
-   #2401-#2600, usure #2601-#2800), outil en broche #3026, origine de la phase (G54 : #5221-#5223, puis +20 par origine).
-   Comparaison avec la gamme : outil du programme sans longueur (non mesuré), Ø de la machine différent du Ø de la table (réglage 40 :
-   correcteur en diamètre ou en rayon), origine X Y Z à zéro, programme du même numéro actif sur la machine. Réglages par machine :
-   M.mdcHost, M.mdcPort, M.mdcDia ('d' / 'r'), M.mdcChk (vérifier avant chaque envoi). Dernière lecture : HL.last. */
-const HL={last:null,busy:false};
-const hlNum=t=>{const m=String(t||'').match(/(-?\d+(?:\.\d+)?)[^\d]*$/);return m&&/,/.test(String(t))?+m[1]:NaN;};
-const hlOrig=wcs=>{const n=+(String(wcs||'G54').replace(/\D/g,'')||54);return n>=54&&n<=59?5221+20*(n-54):5221;};
-/* outils utilisés par la gamme de la phase (opérations actives) */
-const hlTools=()=>[...new Set(state.ops.filter(o=>o.on!==false&&o.tool!=null).map(o=>+o.tool))].sort((a,b)=>a-b);
-async function hlQuery(M,cmds){const r=await fetch(gwURL('/haas'),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:XF.token,host:String(M.mdcHost||'').trim(),port:+M.mdcPort||5051,cmds})});
-  const j=await r.json();if(!j.ok)throw new Error(j.error||'réponse de la passerelle illisible');return j.replies;}
-/* lecture : état de la machine, origine de la phase, correcteurs des outils du programme */
-async function hlRead(M){if(!String(M.mdcHost||'').trim())throw new Error('renseignez l’IP de la Haas');const T=hlTools(),ob=hlOrig(state.P.wcs);
-  const cmds=['?Q100','?Q101','?Q104','?Q500','?Q600 3026',...[0,1,2].map(k=>`?Q600 ${ob+k}`)];T.forEach(t=>{if(t>=1&&t<=200)cmds.push(`?Q600 ${2000+t}`,`?Q600 ${2200+t}`,`?Q600 ${2400+t}`,`?Q600 ${2600+t}`);});
-  const R=await hlQuery(M,cmds),g=c=>(R.find(x=>x.cmd===c)||{}).reply||'',v=n=>hlNum(g(`?Q600 ${n}`));
-  const out={date:Date.now(),mach:M.name,serial:g('?Q100').replace(/^.*?,\s*/,''),soft:g('?Q101').replace(/^.*?,\s*/,''),mode:g('?Q104').replace(/^.*?,\s*/,''),status:g('?Q500'),spindle:v(3026),
-    wcs:state.P.wcs||'G54',orig:[0,1,2].map(k=>v(ob+k)),tools:T.map(t=>({t,len:v(2000+t),lw:v(2200+t),dg:v(2400+t),dw:v(2600+t)})),raw:R};
-  out.issues=hlIssues(out,M);return out;}
-/* écarts entre la machine et la gamme */
-function hlIssues(o,M){const W=[],dia=M.mdcDia==='r'?2:1;
-  o.tools.forEach(x=>{const tl=state.tools.find(t=>+t.t===x.t);if(!(x.t>=1&&x.t<=200)){W.push({t:x.t,m:`T${x.t} : numéro hors des correcteurs 1 à 200, non contrôlé.`});return;}
-    if(!isFinite(x.len))W.push({t:x.t,m:`T${x.t} : longueur illisible (réponse de la commande).`});
-    else if(Math.abs(x.len)<1e-6)W.push({t:x.t,m:`T${x.t} : pas de longueur sur la machine (outil non mesuré).`});
-    if(tl&&isFinite(x.dg)&&Math.abs(x.dg)>1e-6&&+tl.d>0){const dm=x.dg*dia;if(Math.abs(dm-+tl.d)>.05)W.push({t:x.t,m:`T${x.t} : Ø ${num(r3(dm))} sur la machine, Ø ${num(+tl.d)} dans la table d’outils (${tl.name||tl.type}).`});}
-    if(isFinite(x.lw)&&Math.abs(x.lw)>.5)W.push({t:x.t,m:`T${x.t} : usure de longueur ${num(r3(x.lw))} mm, à vérifier.`});});
-  if(o.orig.every(z=>isFinite(z)&&Math.abs(z)<1e-6))W.push({m:`Origine ${o.wcs} à zéro sur la machine (X, Y et Z) : prise d’origine à faire.`});
-  const pn=String(APP.xfer.call()).replace(/\D/g,''),st=o.status.toUpperCase();if(pn&&new RegExp('O0*'+(+pn)+'\\b').test(st)&&/BUSY|RUN|CYCLE/.test(st))W.push({m:`Le programme ${APP.xfer.call()} est en cours sur la machine : ne le remplacez pas pendant l’usinage.`});
-  return W;}
-function hlHTML(){const M=curMach(),o=HL.last&&HL.last.mach===M.name?HL.last:null,fx=(k,l,v,t,ph,x='')=>`<div class="f"><label for="hl_${k}">${l}</label><input id="hl_${k}" type="${t}" data-hl="${k}" value="${esc(v??'')}" placeholder="${esc(ph)}"${x}></div>`;
-  let h=`<div class="hlbox"><h3>Données de ${esc(M.name)} (Haas NGC)</h3><p class="hlnote">Lecture des correcteurs d’outils et de l’origine par la collecte de données Haas : réglage <b>143</b> de la commande = port TCP (5051 par exemple), passerelle AMProg lancée (adresse et jeton ci-dessus). Lecture seule.</p>
-    <div class="fields">${fx('mdcHost','IP de la Haas',M.mdcHost,'text','192.168.1.2')}${fx('mdcPort','Port de données (réglage 143)',M.mdcPort??5051,'number','5051')}
-      <div class="f"><label for="hl_mdcDia">Correcteur de Ø saisi en (réglage 40)</label><select id="hl_mdcDia" data-hl="mdcDia"><option value="d"${M.mdcDia!=='r'?' selected':''}>Diamètre</option><option value="r"${M.mdcDia==='r'?' selected':''}>Rayon</option></select></div>
-      <div class="f"><label class="hlchk"><input type="checkbox" data-hl="mdcChk"${M.mdcChk?' checked':''}> Vérifier la machine avant chaque envoi</label></div></div>
-    <div class="row-acts"><button type="button" id="hlRead">Lire la machine</button></div><div id="hlRes" aria-live="polite">`;
-  if(o){const tt=o.tools.map(x=>{const tl=state.tools.find(t=>+t.t===x.t),bad=o.issues.some(w=>w.t===x.t);const f=v=>isFinite(v)?num(r3(v)):'?';
-      return`<tr class="${bad?'hlbad':''}"><td>T${x.t}</td><td>${esc(tl?tl.name||tl.type:'—')}</td><td class="num">${f(x.len)}</td><td class="num">${f(x.lw)}</td><td class="num">${isFinite(x.dg)?num(r3(x.dg*(M.mdcDia==='r'?2:1))):'?'}</td><td>${bad?'⚠':'✓'}</td></tr>`;}).join('');
-    h+=`<p class="hlnote">Lu le ${new Date(o.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'medium'})} · ${o.serial?`n° ${esc(o.serial)} · `:''}${o.soft?`logiciel ${esc(o.soft)} · `:''}${o.mode?`mode ${esc(o.mode)} · `:''}${o.status?esc(o.status)+' · ':''}outil en broche T${isFinite(o.spindle)?num(o.spindle):'?'} · origine ${esc(o.wcs)} X${o.orig.map(z=>isFinite(z)?num(r3(z)):'?').join(' / ')}</p>
-      <div class="tblw"><table class="hltab"><thead><tr><th>Outil</th><th>Table d’outils</th><th class="num">Longueur</th><th class="num">Usure L</th><th class="num">Ø machine</th><th></th></tr></thead><tbody>${tt||'<tr><td colspan="6">Aucun outil dans la gamme.</td></tr>'}</tbody></table></div>
-      ${o.issues.length?`<ul class="hlw">${o.issues.map(w=>`<li>${esc(w.m)}</li>`).join('')}</ul>`:'<p class="hlok">Machine prête pour ce programme : outils mesurés, Ø conformes, origine réglée.</p>'}`;}
-  return h+'</div></div>';}
-/* rendu : sous le transfert, pour une machine Haas */
-{const r0=renderXfer;renderXfer=function(){const r=r0.apply(this,arguments);const box=$('#xfer');if(box&&CTRL()==='haas')box.insertAdjacentHTML('beforeend',hlHTML());return r;};}
-(function(){const box=$('#xfer');if(!box)return;const st=document.createElement('style');st.textContent=`.hlbox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:8px}.hlbox h3{margin:0}.hlnote{margin:0;font-size:12.5px;color:var(--muted)}
-  .hlchk{display:flex;gap:6px;align-items:center;min-height:36px}.hltab td,.hltab th{padding:4px 8px;font-size:12.5px}.hltab .num{text-align:right;font-family:var(--mono)}.hlbad td{color:var(--warn)}.hlw{margin:0;padding-left:18px;font-size:12.5px;color:var(--warn)}.hlok{margin:0;font-size:12.5px;color:var(--ok,#2D7A4E)}`;document.head.appendChild(st);
-  box.addEventListener('input',e=>{const k=e.target.dataset.hl;if(!k)return;const M=curMach();M[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='number'?+e.target.value:e.target.value;save();},true);
-  box.addEventListener('change',e=>{const k=e.target.dataset.hl;if(!k)return;const M=curMach();M[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='number'?+e.target.value:e.target.value;save();if(k==='mdcDia'&&HL.last){HL.last.issues=hlIssues(HL.last,M);renderXfer();}},true);
-  box.addEventListener('click',async e=>{if(!e.target.closest('#hlRead')||HL.busy)return;HL.busy=true;const M=curMach();xlog(`Lecture de ${M.name} (${M.mdcHost||'?'}:${M.mdcPort||5051})…`);
-    try{HL.last=await hlRead(M);xlog(`${M.name} lue : ${HL.last.tools.length} outil(s), ${HL.last.issues.length?HL.last.issues.length+' écart(s)':'aucun écart'}.`,HL.last.issues.length?'':'ok');}
-    catch(er){xlog('Lecture impossible : '+(er instanceof TypeError?(inFrame?'page publiée : utilisez la version atelier':'passerelle injoignable (lancée ? adresse ?)'):er.message),'err');}
-    finally{HL.busy=false;}const keep=$('#xlog')?$('#xlog').innerHTML:'';renderXfer();if($('#xlog'))$('#xlog').innerHTML=keep;});})();
-/* vérification avant l'envoi (case cochée) : écarts affichés, l'envoi continue */
-{const s0=xSend;xSend=async function(){const M=curMach();if(CTRL()==='haas'&&M.mdcChk&&String(M.mdcHost||'').trim()&&xMode()!=='usb'){
-      try{HL.last=await hlRead(M);if(HL.last.issues.length)HL.last.issues.forEach(w=>xlog('Machine : '+w.m,'err'));else xlog(`${M.name} vérifiée : outils mesurés, Ø conformes, origine réglée.`,'ok');}
-      catch(er){xlog('Vérification de la machine impossible : '+(er.message||er)+'. Envoi quand même.','err');}}
-    return s0.apply(this,arguments);};}
 
 /* ============ Parcours STEP guidé en 4 étapes (menu « Pièce STEP ») ============
    1. Pièce finie (state.step)  2. Brut et origine de la phase (P.stepPl, brut 'step')  3. Formes à usiner (reconnaissance ; plans en 4/5 axes)

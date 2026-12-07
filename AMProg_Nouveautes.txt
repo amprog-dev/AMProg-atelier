@@ -7,6 +7,20 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.83 - 07/12/2026 - Transfert CN : clé USB ou AMWorkshop
+--------------------------------------------------------
+- Onglet Code CN, panneau Transfert : il ne reste que deux choix.
+  « Clé USB » enregistre le programme, avec les consignes de la commande.
+  « AMWorkshop » envoie le programme par le serveur AMWorkshop de l'atelier :
+  adresse du serveur, connexion avec votre compte (droit « Programmes CN »),
+  choix de la machine dans le parc CN d'AMWorkshop, puis Envoyer. AMWorkshop
+  transmet le fichier à la machine et le garde dans l'historique des envois.
+- Le mot de passe n'est jamais enregistré ; la connexion dure le temps de
+  l'onglet. La machine AMWorkshop choisie est retenue pour chaque machine.
+- Retirés : la passerelle Python, le dossier réseau, les liaisons RS-232 et la
+  lecture des données des machines Haas.
+
+
 2.82 - 03/12/2026 - Cercles de trous en TRANSMIT + HOLES2
 ----------------------------------------------------------
 - Tour Sinumerik, perçage axial à l'axe C avec les cycles natifs : un cercle
