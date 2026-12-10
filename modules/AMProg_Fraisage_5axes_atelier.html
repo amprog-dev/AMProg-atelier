@@ -721,6 +721,8 @@ dialog.toldlg::backdrop{background:rgba(10,14,18,.45)}
 .tolres:empty{display:none}.tolres .bad{color:var(--warn)}.tolres .tolprog{color:var(--acc-ink);font-size:15px}
 .tolfit summary{cursor:pointer;font-size:13px;color:var(--muted)}.tolfit[open]{display:grid;gap:8px}
 .tolacts{display:flex;gap:8px;align-items:center}.tolacts span{flex:1}
+.tolacts.r{justify-content:flex-end}#pwdDlg .tolacts{justify-content:flex-end}#pwdDlg input{border:1px solid var(--line);border-radius:4px;background:var(--bg,var(--raised));color:var(--ink);padding:6px 8px;width:100%}
+.chc.lock{opacity:.8}.chc.lock .chi{filter:grayscale(1)}
 @media (max-width:480px){.tolrow{grid-template-columns:1fr}.tolkind button{font-size:11.5px;padding:5px 4px}}
 /* (2.45) éditeur graphique : saisie absolue / relative */
 .cadsh{display:flex;align-items:center;justify-content:space-between;gap:8px}.cadmode{display:inline-flex}.cadmode button{padding:2px 9px;font-size:11.5px;text-transform:none;letter-spacing:0}.cadmode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -8621,7 +8623,7 @@ table.t tr.plon td{background:var(--acc-soft)}
 </script>
 <script>
 const CORE_VER='2.84';
-const ATELIER_FILE='AMProg_Fraisage_5axes_atelier.html',ATELIER_BUILD='10/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "modules/AMRetroGCode.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
+const ATELIER_FILE='AMProg_Fraisage_5axes_atelier.html',ATELIER_BUILD='10/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='fraisage',ED_NAME='AMProg Fraisage',ED_OTHER='AMProg Fraisage 3 axes',CTRL_OFF=[];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
    Placé en tête du script : le navigateur garde son stockage local intact (copie en mémoire, rien n'est réécrit), le projet arrive
@@ -9799,7 +9801,31 @@ const MACH_STD=()=>[
   {name:'Heidenhain',ctrl:'heidenhain',tnc:'640',maxS:12000,rapid:30000,xMax:800,yMax:500,zMax:500,tcall:'num',c832:true,tol:.01,tolR:.05,parkY:'',share:''}];
 /* parc par défaut (noyau 2.32) : machines de l'atelier et droit du mode expert (core/xp.js) */
 const MACH_DEF=()=>{const S=MACH_STD();return[{...S[0],xp:'palp'},{...S[1],xp:'palp'},{...S[2],xp:'palp'},
-  {name:'Mikron HSM600U',ctrl:'heidenhain',tnc:'530',kin:'bc',maxS:42000,rapid:40000,xMax:600,yMax:450,zMax:450,tcall:'num',c832:true,tol:.01,tolR:.05,parkY:'',share:'',xp:'full'}];};
+  {name:'Mikron HSM600U',ctrl:'heidenhain',tnc:'530',kin:'bc',maxS:42000,rapid:40000,xMax:600,yMax:450,zMax:450,tcall:'num',c832:true,tol:.01,tolR:.05,parkY:'',share:'',xp:'full'},DMU90P()];};
+/* (2.84) DMU 90P de l'atelier (Benoit : « dans la version expert fraisage on ajoute la possibilité de refaire de l'usinage avec la dmu90p avec accès via un
+   mot de passe ») : Sinumerik, tête pivotante B + table C (fichier DMU90P.amk : B à 45°, courses X ±400, Y −250 / 750, Z 0 / 800, broche 16 000 tr/min).
+   Machine verrouillée (M.pwd) : carte affichée seulement en mode expert, choix après le mot de passe, déverrouillage gardé le temps de l'onglet
+   (sessionStorage amfr-pwd) ; une phase sur la machine verrouillée n'écrit pas de programme. Ajoutée une fois au parc du navigateur (marqueur amfr-dmu). */
+const DMU90P=()=>({name:'DMU 90P',ctrl:'sinumerik',kin:'tete',bmin:0,bmax:90,maxS:16000,rapid:30000,xMax:800,yMax:1000,zMax:800,tcall:'tdm6',tcv:1,c832:true,tol:.01,tolR:.05,parkY:'',share:'',xp:'full',pwd:1});
+const PWD_H='1eadf836';   /* empreinte du mot de passe (pwdHash) */
+const pwdHash=t=>{let h=0x811c9dc5;for(const c of String(t).trim()){h^=c.charCodeAt(0);h=Math.imul(h,0x01000193)>>>0;}return h.toString(16).padStart(8,'0');};
+let PWD_OK=false;try{PWD_OK=sessionStorage.getItem('amfr-pwd')===PWD_H;}catch(e){}
+const machLocked=M=>!!(M&&M.pwd)&&!(ED_BUILD&&XP_ON&&PWD_OK);
+function pwdAsk(onOk){let d=document.getElementById('pwdDlg');
+  if(!d){d=document.createElement('dialog');d.id='pwdDlg';d.className='toldlg';d.setAttribute('aria-labelledby','pwdTtl');
+    d.innerHTML=`<form method="dialog" class="tolf"><h3 id="pwdTtl">Machine réservée</h3><p class="tolsub" id="pwdSub"></p>
+      <div class="tolrow"><label for="pwdIn">Mot de passe</label><input id="pwdIn" type="password" autocomplete="off"></div><p class="tolsub bad" id="pwdErr" hidden>Mot de passe incorrect.</p>
+      <div class="tolacts"><button type="button" id="pwdNo">Annuler</button><button type="submit" class="primary" id="pwdOkB">Déverrouiller</button></div></form>`;
+    document.body.appendChild(d);d.querySelector('#pwdNo').addEventListener('click',()=>d.close());
+    d.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const v=d.querySelector('#pwdIn').value;
+      if(pwdHash(v)!==PWD_H){d.querySelector('#pwdErr').hidden=false;d.querySelector('#pwdIn').select();return;}
+      PWD_OK=true;try{sessionStorage.setItem('amfr-pwd',PWD_H);}catch(er){}d.close();const f=d._ok;d._ok=null;if(f)f();});}
+  d._ok=onOk;d.querySelector('#pwdIn').value='';d.querySelector('#pwdErr').hidden=true;
+  d.querySelector('#pwdSub').textContent='Cette machine est réservée : saisissez le mot de passe donné par l’enseignant. Le déverrouillage dure jusqu’à la fermeture de l’onglet.';
+  d.showModal();d.querySelector('#pwdIn').focus();}
+/* parc du navigateur d'avant 2.84 : DMU 90P ajoutée une fois (pas remise si elle a été supprimée) */
+function parcDmu(L){let done=false;try{done=localStorage.getItem('amfr-dmu')==='1';}catch(e){}if(done||!Array.isArray(L))return L;
+  if(!L.some(m=>m&&(m.pwd||/DMU\s*90/i.test(m.name||''))))L.push(DMU90P());try{localStorage.setItem('amfr-dmu','1');}catch(e){}parcPut('amfr',L);return L;}
 const MACH_DROP=['Fanuc','Heidenhain']; /* machines par défaut d'avant 2.32 retirées du parc du navigateur */
 const CTRLS={sinumerik:'Siemens Sinumerik One',haas:'Haas NGC',fanuc:'Fanuc 0i-MF',heidenhain:'Heidenhain (Klartext)'};
 const TNCV={'530':'iTNC 530','640':'TNC 640','7':'TNC7'};
@@ -9832,7 +9858,7 @@ function ensurePhases(o){
   const md=MACH_STD(),OLDN=['CN 1','CN 2'],byCtrl=m=>({...(md.find(d=>d.ctrl===m.ctrl)||md[0]),...m,...(!m.tcv&&m.ctrl==='sinumerik'&&m.tcall!=='nom'?{tcall:'tdm6',tcv:1}:{})});
   if(o.machV>=2&&Array.isArray(o.machines)&&o.machines.length)o.machines=o.machines.map(byCtrl);
   else if(Array.isArray(o.machines)&&o.machines.length)o.machines=md.map((d,i)=>{const m={...d,...(o.machines[i]||{})};if(i<2&&m.name===OLDN[i])m.name=d.name;return m;}); /* anciens noms par défaut CN 1 / CN 2 → DMG 65V / DMG 85VL */
-  else o.machines=(parcLoad('amfr',MACH_DEF(),MACH_DROP)||MACH_DEF()).map(byCtrl);
+  else o.machines=(parcDmu(parcLoad('amfr',MACH_DEF(),MACH_DROP))||MACH_DEF()).map(byCtrl);
   o.machV=2;const haasI=Math.max(0,o.machines.findIndex(m=>m.ctrl==='haas'));
   o.phases.forEach((ph,i)=>{ph.id=ph.id||uid();ph.name=ph.name||`Phase ${(i+1)*10}`;const had=ph.P&&ph.P.mach!==undefined;if(ph.P&&ph.P.ncv===undefined&&ph.P.natcyc===false)ph.P.natcyc=null;ph.P={...baseP(),...(ph.P||{})};if(legacyHaas&&!had)ph.P.mach=haasI;if(!(+ph.P.mach>=0&&+ph.P.mach<o.machines.length))ph.P.mach=0;ph.ops=(ph.ops||[]).map(x=>({...x,id:x.id||uid()}));});
   o.cur=Math.min(Math.max(0,o.cur|0),o.phases.length-1);const ph=o.phases[o.cur];o.P=ph.P;o.ops=ph.ops;
@@ -10232,7 +10258,9 @@ function generate(){
   const po=M.ctrl==='haas'?haasPost(out,ranges):M.ctrl==='fanuc'?haasPost(out,ranges,true):M.ctrl==='heidenhain'?heidPost(out,ranges):sinuPost(out,ranges);
   if(P.fixt==='step'&&typeof ppWarns==='function')ppWarns(P).forEach(m=>warns.push({i:-1,m}));
   if(M.ctrl==='fanuc'&&+P.num>9999)warns.push({i:-1,m:`Numéro de programme ${P.num} : la Fanuc attend O0001 à O9999 (sauf option 8 chiffres).`});
-  GEN={lines:po.lines,ranges:po.ranges,iso:out,warns,lmap:lmapAB(po.A,po.B,po.lines.length)};try{GEN.apt=aptMill(out,ranges);}catch(e){console.error(e);GEN.apt=null;}}
+  GEN={lines:po.lines,ranges:po.ranges,iso:out,warns,lmap:lmapAB(po.A,po.B,po.lines.length)};try{GEN.apt=aptMill(out,ranges);}catch(e){console.error(e);GEN.apt=null;}
+  if(machLocked(M)){const why=ED_BUILD&&XP_ON?'mot de passe à saisir (onglet Machine, carte de la machine)':'machine réservée au mode expert';
+    GEN={lines:[`; ${up(M.name)} : MACHINE RESERVEE - PROGRAMME NON ECRIT`,`; ${up(why).replace(/[()]/g,'')}`],ranges:{},iso:out,warns:[{i:-1,m:`Erreur : ${M.name} est une machine réservée (${why}) : programme non écrit.`},...warns],lmap:null,apt:null};}}
 /* ============ Affichage : code CN ou APT ============ */
 let SHOWAPT=false;try{SHOWAPT=localStorage.getItem('amfr-fmt')==='apt';}catch(e){}
 const curCode=()=>SHOWAPT&&GEN.apt?GEN.apt:{lines:GEN.lines,ranges:GEN.ranges};
@@ -11107,7 +11135,7 @@ function renderMach(){const ed=$('#machEd'),P=state.P,{f,s}=progFields(P);
   ed.innerHTML=`<div class="ehead"><div><div class="eyebrow">Machine</div><h2>Machine et réglages de la phase</h2></div></div>
     <p class="hint expl">Photo, réglages et cinématique de chaque machine : communs à tout le projet et gardés dans le parc de ce navigateur. « Exporter le parc » les met dans un fichier à importer sur les autres postes.</p>
     <div class="fields"><div class="grp">Machine et commande</div>
-    <div class="f wide"><div class="choice" role="radiogroup" aria-label="Machine">${state.machines.map((M,i)=>{const on=(+P.mach||0)===i;return`<button type="button" role="radio" aria-checked="${on}" class="chc${on?' on':''}" data-pset="mach" data-v="${i}">${machChi(M,machIcon(i,M))}<b>${esc(M.name)}${xpBadge(M)}</b><small>${esc(ctrlName(M))} · ${num(M.maxS)} tr/min · ${num(M.xMax)} × ${num(M.yMax)} × ${num(M.zMax)}</small></button>`;}).join('')}</div>
+    <div class="f wide"><div class="choice" role="radiogroup" aria-label="Machine">${state.machines.map((M,i)=>{const on=(+P.mach||0)===i;if(M.pwd&&!on&&!(ED_BUILD&&XP_ON))return'';const lk=machLocked(M);return`<button type="button" role="radio" aria-checked="${on}" class="chc${on?' on':''}${lk?' lock':''}" data-pset="mach" data-v="${i}"${lk?' title="Machine réservée : mot de passe demandé"':''}>${machChi(M,machIcon(i,M))}<b>${esc(M.name)}${lk?'<span class="xpbd xp-none">🔒 Mot de passe</span>':xpBadge(M)}</b><small>${esc(ctrlName(M))} · ${num(M.maxS)} tr/min · ${num(M.xMax)} × ${num(M.yMax)} × ${num(M.zMax)}</small></button>`;}).join('')}</div>
       <small class="expl">La machine est choisie pour cette phase : elle fixe la commande et donc le code généré. Ses réglages sont communs à tout le projet.</small></div>${machActsHTML()}
     ${(()=>{const M=curMach(),mf=(k,l,u)=>`<div class="f"><label for="m_${k}">${l}</label><div class="inp"><input id="m_${k}" type="number" step="any" data-m="${k}" value="${esc(M[k])}">${u?`<span class="u">${u}</span>`:''}</div></div>`,sie=M.ctrl==='sinumerik',tnc=M.ctrl==='heidenhain';
       return`<div class="schemarow">${machPhotoBox(M)}<div class="fields sub"><div class="f"><label for="m_name">Nom de la machine</label><input type="text" id="m_name" data-m="name" value="${esc(M.name)}"></div>
@@ -11250,7 +11278,7 @@ function onField(e,isChange){const el=e.target,P=state.P;
   if(el.dataset.row!==undefined&&el.dataset.c){const r=op.p[el.dataset.pk||'rows'][+el.dataset.row];r[el.dataset.c]=el.dataset.c==='t'?el.value:readVal(el);if(isChange&&el.dataset.c==='t'){if(r.t!=='L'&&!r.r)r.r=10;return refresh({editor:true});}return soon();}
   if(el.dataset.k){op.p[el.dataset.k]=readVal(el);if(el.dataset.k==='plan'&&isChange&&plOn())P.plAct=op.p.plan||'';if(isChange&&(el.tagName==='SELECT'||el.type==='checkbox'))return refresh({editor:true});return soon();}}
 ['#machEd','#pieceEd','#toolsEd','#editor','#plansBar'].forEach(q=>{const el=$(q);el.addEventListener('input',e=>{if(e.target.tagName==='SELECT'||e.target.type==='checkbox')return;onField(e,false);});el.addEventListener('change',e=>onField(e,true));el.addEventListener('click',onAct);});
-function onAct(e){const ps=e.target.closest('[data-pset]');if(ps){if(ps.dataset.pset==='stockType'&&ps.dataset.v==='step'){if(typeof phaseStepOpen==='function')phaseStepOpen();return;}state.P[ps.dataset.pset]=ps.dataset.pset==='mach'?+ps.dataset.v:ps.dataset.v;if(ps.dataset.pset==='mach')renderXfer();
+function onAct(e){const ps=e.target.closest('[data-pset]');if(ps){if(ps.dataset.pset==='stockType'&&ps.dataset.v==='step'){if(typeof phaseStepOpen==='function')phaseStepOpen();return;}if(ps.dataset.pset==='mach'){const M=state.machines[+ps.dataset.v];if(machLocked(M)){if(!(ED_BUILD&&XP_ON)){toast(`${M.name} : machine réservée au mode expert.`);return;}pwdAsk(()=>{state.P.mach=+ps.dataset.v;renderXfer();refresh({editor:true});toast(`${M.name} déverrouillée pour cet onglet.`);});return;}}state.P[ps.dataset.pset]=ps.dataset.pset==='mach'?+ps.dataset.v:ps.dataset.v;if(ps.dataset.pset==='mach')renderXfer();
     if(ps.dataset.pset==='fixt'&&ps.dataset.v==='brides'&&!(state.P.clamps||[]).length)state.P.clamps=defClamps(state.P);return refresh({editor:true});}
   const b=e.target.closest('button[data-act]');if(!b)return;const a=b.dataset.act,P=state.P;
   if(a==='stockCad'){edOpen({id:null,type:'stock',p:P},'stockRows');return;}

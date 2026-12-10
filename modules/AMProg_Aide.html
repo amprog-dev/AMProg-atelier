@@ -242,7 +242,7 @@ footer{grid-column:1/-1;color:var(--muted);font-size:14px;text-align:center}
     <li>Les réglages détaillés de la machine et de la phase (vitesses, point de changement d’outil, arrosage…) s’affichent en mode expert.</li>
   </ul>
   <div class="two">
-    <div><h4>Fraisage</h4><p>Parc de départ : DMG 65V et 85VL (Sinumerik), Haas, Mikron HSM600U (Heidenhain iTNC 530). Sur Sinumerik, l’<span class="ui">Appel d’outil</span> par défaut est « T1 D1 M6 » (correcteur D1, sur une ligne) ; « T1 · M6 · D1 » et l’appel par nom (utile au palpage) restent au choix.</p></div>
+    <div><h4>Fraisage</h4><p>Parc de départ : DMG 65V et 85VL (Sinumerik), Haas, Mikron HSM600U (Heidenhain iTNC 530) ; en mode expert, DMU 90P (Sinumerik, tête B + table C), réservée par un mot de passe donné par l’enseignant. Sur Sinumerik, l’<span class="ui">Appel d’outil</span> par défaut est « T1 D1 M6 » (correcteur D1, sur une ligne) ; « T1 · M6 · D1 » et l’appel par nom (utile au palpage) restent au choix.</p></div>
     <div><h4>Tournage</h4><p>Parc de départ : Tour T400/T500 (NUM 1060 T) et DeltaMab 400 (Sinumerik One, axes C et Y). Vitesse de broche, sens de rotation, gamme, point de changement d’outil, approche et arrosage sont propres à chaque phase. Réglage <span class="ui">Frein de l’axe C</span> (coché sur le DeltaMab 400) : en positionné (perçage à l’axe C, opérations à l’axe Y), le freinage de l’axe C est validé après chaque positionnement de la broche (M105) et dévalidé avant d’en changer et en fin d’opération (M106), avant de reprendre le tournage ; pas de frein en TRANSMIT ni en TRACYL. Les deux codes se règlent dans l’onglet. Sinumerik : <span class="ui">Appel d’outil</span> (DeltaMab 400 : <code>T1 D1 M6</code>) et <span class="ui">Correcteur D</span>, D1 par défaut pour tous les outils (<code>T2 D1 M6</code>, <code>T599 D1 M6</code>) ; vide = correcteur de l’outil (<code>T2 D2</code>, comme en NUM 1060).</p></div>
   </div>
 
@@ -367,6 +367,7 @@ footer{grid-column:1/-1;color:var(--muted);font-size:14px;text-align:center}
   <table>
     <tr><th>Machine</th><th>En mode expert</th></tr>
     <tr><td>Mikron HSM600U (Heidenhain iTNC 530)</td><td>Tout : usinage 4 et 5 axes positionné (plans de travail inclinés), pièce STEP, ébauche 3D, palpage.</td></tr>
+    <tr><td>DMU 90P (Sinumerik One), module Fraisage</td><td>Tout, comme la Mikron, une fois le mot de passe saisi : la carte de la machine porte un cadenas, le mot de passe est demandé quand on la choisit et reste valable tant que l’onglet est ouvert. Hors mode expert, la machine n’apparaît pas et une phase sur elle n’écrit pas de programme.</td></tr>
     <tr><td>DMG 65V, DMG 85VL, Haas</td><td>Usinage 3 axes : palpage (prise d’origine, contrôle de cote) et pièce STEP (menu <span class="ui">Pièce STEP</span> : parcours guidé en 4 étapes, brut et origine pris sur la pièce, reconnaissance des formes, ébauche 3D, comparaison en simulation). Pas de plan de travail incliné.</td></tr>
     <tr><td>DeltaMab 400 (Sinumerik One)</td><td>Tout : opérations à l’axe C et à l’axe Y, outils tournants, vue Axe C, pièce STEP.</td></tr>
     <tr><td>Tour T400/T500 (NUM 1060 T)</td><td>Rien : machine de base, interrupteur grisé.</td></tr>

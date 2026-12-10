@@ -721,6 +721,8 @@ dialog.toldlg::backdrop{background:rgba(10,14,18,.45)}
 .tolres:empty{display:none}.tolres .bad{color:var(--warn)}.tolres .tolprog{color:var(--acc-ink);font-size:15px}
 .tolfit summary{cursor:pointer;font-size:13px;color:var(--muted)}.tolfit[open]{display:grid;gap:8px}
 .tolacts{display:flex;gap:8px;align-items:center}.tolacts span{flex:1}
+.tolacts.r{justify-content:flex-end}#pwdDlg .tolacts{justify-content:flex-end}#pwdDlg input{border:1px solid var(--line);border-radius:4px;background:var(--bg,var(--raised));color:var(--ink);padding:6px 8px;width:100%}
+.chc.lock{opacity:.8}.chc.lock .chi{filter:grayscale(1)}
 @media (max-width:480px){.tolrow{grid-template-columns:1fr}.tolkind button{font-size:11.5px;padding:5px 4px}}
 /* (2.45) éditeur graphique : saisie absolue / relative */
 .cadsh{display:flex;align-items:center;justify-content:space-between;gap:8px}.cadmode{display:inline-flex}.cadmode button{padding:2px 9px;font-size:11.5px;text-transform:none;letter-spacing:0}.cadmode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -863,7 +865,7 @@ button.kdel:disabled{color:inherit;border-color:var(--line)}
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
 const CORE_VER='2.84';
-const ATELIER_FILE='AMProg_Cinematique_atelier.html',ATELIER_BUILD='10/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "modules/AMRetroGCode.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
+const ATELIER_FILE='AMProg_Cinematique_atelier.html',ATELIER_BUILD='10/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 /* ============ Noyau AMProg : utilitaires communs ============ */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
