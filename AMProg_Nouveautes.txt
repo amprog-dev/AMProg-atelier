@@ -7,6 +7,26 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.85 - 10/12/2026 - Nouvelle appli AMRetroGCode : simuler un programme CN
+-------------------------------------------------------------------------
+- AMRetroGCode (lien « Simuler un code G » de l'accueil) simule n'importe quel
+  programme CN (AMProg, CAO, écrit à la main) sur la machine d'un fichier .amk
+  du module Cinématique : la machine bouge avec la lecture, la ligne en cours
+  est surlignée, un clic sur une ligne y amène la simulation.
+- Commandes lues : Sinumerik (R-paramètres, CR=, AC/IC, TRANS/ROT, CYCLE800,
+  TRAORI, SUPA, CYCLE81 à 89 et MCALL), Heidenhain iTNC 530 (L, CC, C, CR,
+  CT, BLK FORM, TOOL CALL, cycles 200 à 209, PLANE, M128, M91, LBL), NUM 1060
+  et ISO Fanuc / Haas (G81 à G89, G28, G53, M98). Détection automatique.
+- Contrôles à cocher : courses des axes, déplacement rapide dans la matière,
+  enlèvement de matière (fraisage outil vertical, tour). Les alertes sont
+  listées par ligne du programme.
+- Outils lus dans les appels T et les commentaires (ex. « FRAISE D10 R0.5 »),
+  brut lu dans BLK FORM ou WORKPIECE, origines G54 à G59 et origine machine
+  réglables, gardés pour chaque machine.
+- Pas encore : correction de rayon, matière avec outil incliné, collisions
+  des corps de la machine, comparaison à la pièce STEP, porte-pièces STEP,
+  import d'outils (AMToolManager, P21, STEP).
+
 2.84 - 10/12/2026 - Fraisage : DMU 90P réservée par mot de passe
 ----------------------------------------------------------------
 - Module Fraisage, mode expert : la DMU 90P (Sinumerik, tête B + table C) revient
