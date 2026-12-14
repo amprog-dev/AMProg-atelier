@@ -8622,8 +8622,8 @@ table.t tr.plon td{background:var(--acc-soft)}
 
 </script>
 <script>
-const CORE_VER='2.85';
-const ATELIER_FILE='AMProg_Fraisage_5axes_atelier.html',ATELIER_BUILD='10/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "modules/AMRetroGCode.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
+const CORE_VER='2.86';
+const ATELIER_FILE='AMProg_Fraisage_5axes_atelier.html',ATELIER_BUILD='14/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "modules/AMRetroGCode.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='fraisage',ED_NAME='AMProg Fraisage',ED_OTHER='AMProg Fraisage 3 axes',CTRL_OFF=[];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
    Placé en tête du script : le navigateur garde son stockage local intact (copie en mémoire, rien n'est réécrit), le projet arrive
@@ -9794,8 +9794,8 @@ function exampleProject(){
 /* réglages par défaut de chaque commande (machine ajoutée, champs manquants d'une machine enregistrée) ; aussi l'ancienne liste
    par défaut, reprise par position pour les projets d'avant les listes libres (machV < 2) */
 const MACH_STD=()=>[
-  {name:'DMG 65V',ctrl:'sinumerik',maxS:8000,rapid:24000,xMax:600,yMax:400,zMax:450,tcall:'tdm6',tcv:1,c832:true,tol:.01,tolR:.05,parkY:'',share:''},
-  {name:'DMG 85VL',ctrl:'sinumerik',maxS:12000,rapid:30000,xMax:800,yMax:500,zMax:500,tcall:'tdm6',tcv:1,c832:true,tol:.01,tolR:.05,parkY:'',share:''},
+  {name:'DMG 65V',ctrl:'sinumerik',maxS:8000,rapid:24000,xMax:600,yMax:400,zMax:450,tcall:'tdm6',tcv:1,c832:true,c8s:'dmg',c8v:1,tol:.01,tolR:.05,parkY:'',share:''},
+  {name:'DMG 85VL',ctrl:'sinumerik',maxS:12000,rapid:30000,xMax:800,yMax:500,zMax:500,tcall:'tdm6',tcv:1,c832:true,c8s:'dmg',c8v:1,tol:.01,tolR:.05,parkY:'',share:''},
   {name:'Haas Mini Mill',ctrl:'haas',maxS:6000,rapid:15000,xMax:406,yMax:305,zMax:254,tcall:'num',c832:false,tol:.01,tolR:.05,parkY:'',share:''},
   {name:'Fanuc',ctrl:'fanuc',maxS:10000,rapid:30000,xMax:700,yMax:400,zMax:450,tcall:'num',c832:false,tol:.01,tolR:.05,parkY:'',share:''},
   {name:'Heidenhain',ctrl:'heidenhain',tnc:'640',maxS:12000,rapid:30000,xMax:800,yMax:500,zMax:500,tcall:'num',c832:true,tol:.01,tolR:.05,parkY:'',share:''}];
@@ -9806,7 +9806,7 @@ const MACH_DEF=()=>{const S=MACH_STD();return[{...S[0],xp:'palp'},{...S[1],xp:'p
    mot de passe ») : Sinumerik, tête pivotante B + table C (fichier DMU90P.amk : B à 45°, courses X ±400, Y −250 / 750, Z 0 / 800, broche 16 000 tr/min).
    Machine verrouillée (M.pwd) : carte affichée seulement en mode expert, choix après le mot de passe, déverrouillage gardé le temps de l'onglet
    (sessionStorage amfr-pwd) ; une phase sur la machine verrouillée n'écrit pas de programme. Ajoutée une fois au parc du navigateur (marqueur amfr-dmu). */
-const DMU90P=()=>({name:'DMU 90P',ctrl:'sinumerik',kin:'tete',bmin:0,bmax:90,maxS:16000,rapid:30000,xMax:800,yMax:1000,zMax:800,tcall:'tdm6',tcv:1,c832:true,tol:.01,tolR:.05,parkY:'',share:'',xp:'full',pwd:1});
+const DMU90P=()=>({name:'DMU 90P',ctrl:'sinumerik',kin:'tete',bmin:0,bmax:90,maxS:16000,rapid:30000,xMax:800,yMax:1000,zMax:800,tcall:'tdm6',tcv:1,c832:true,c8s:'dmg',c8v:1,tol:.01,tolR:.05,parkY:'',share:'',xp:'full',pwd:1});
 const PWD_H='1eadf836';   /* empreinte du mot de passe (pwdHash) */
 const pwdHash=t=>{let h=0x811c9dc5;for(const c of String(t).trim()){h^=c.charCodeAt(0);h=Math.imul(h,0x01000193)>>>0;}return h.toString(16).padStart(8,'0');};
 let PWD_OK=false;try{PWD_OK=sessionStorage.getItem('amfr-pwd')===PWD_H;}catch(e){}
@@ -9855,7 +9855,7 @@ function ensurePhases(o){
   if(!Array.isArray(o.phases)||!o.phases.length)o.phases=[{id:uid(),name:'Phase 10',P:o.P||baseP(),ops:o.ops||[]}];
   const legacyHaas=!o.machines&&o.app!=='amprog-fraisage';
   /* machines : liste libre (machV 2) ; ancien projet = 5 machines par position ; sans machines = parc du navigateur ou liste d'origine */
-  const md=MACH_STD(),OLDN=['CN 1','CN 2'],byCtrl=m=>({...(md.find(d=>d.ctrl===m.ctrl)||md[0]),...m,...(!m.tcv&&m.ctrl==='sinumerik'&&m.tcall!=='nom'?{tcall:'tdm6',tcv:1}:{})});
+  const md=MACH_STD(),OLDN=['CN 1','CN 2'],byCtrl=m=>({...(md.find(d=>d.ctrl===m.ctrl)||md[0]),...m,...(!m.tcv&&m.ctrl==='sinumerik'&&m.tcall!=='nom'?{tcall:'tdm6',tcv:1}:{}),...(!m.c8v&&m.ctrl==='sinumerik'?{c8s:/\b(DMG|DMU)\b/i.test(m.name||'')?'dmg':(m.c8s||'sie'),c8v:1}:{})});
   if(o.machV>=2&&Array.isArray(o.machines)&&o.machines.length)o.machines=o.machines.map(byCtrl);
   else if(Array.isArray(o.machines)&&o.machines.length)o.machines=md.map((d,i)=>{const m={...d,...(o.machines[i]||{})};if(i<2&&m.name===OLDN[i])m.name=d.name;return m;}); /* anciens noms par défaut CN 1 / CN 2 → DMG 65V / DMG 85VL */
   else o.machines=(parcDmu(parcLoad('amfr',MACH_DEF(),MACH_DROP))||MACH_DEF()).map(byCtrl);
@@ -10452,6 +10452,10 @@ function wpSinuMill(P,M){if(M.wp===false)return[];const L=stockLocal(P),[zb,zt]=
     return['; BRUT POUR LA SIMULATION - CYLINDRE D'+f(L.W)+' DECENTRE : BOITE ENGLOBANTE',...box];}
   if(stockIsBox(P))return['; BRUT POUR LA SIMULATION',...box];
   return['; BRUT POUR LA SIMULATION - BRUT DE FORME : BOITE ENGLOBANTE',...box];}
+/* (2.86) CYCLE832 : textes en clair Siemens (_ROUGH / _SEMIFIN / _FINISH) ou DMG MORI (_STD_ROUGH / _STD_FINISH, générés et éditables
+   sur la commande des DMG, Benoit 14/12/2026 ; une opération non séparée ébauche / finition prend _STD_FINISH). Désactivation CYCLE832(0,_OFF,1) dans les deux cas. */
+function c832Sinu(M,part){const dmg=M.c8s==='dmg',rough=part==='EBAUCHE',mode=rough?'ROUGH':part==='FINITION'||dmg?'FINISH':'SEMIFIN';
+  return`CYCLE832(${fmt(rough?+M.tolR||.05:+M.tol||.01)},_${dmg?'STD_':''}${mode},1)`;}
 function sinuPost(src,ranges){
   const P=state.P,M=curMach(),out=[],A=[],B=[],W=l=>out.push(l);
   let mot=0,T=null,S=0,c832=false,opi=-1,part='',pat=null,skip=false,cyc=false,lab=0,plane=null,apk=false;const TAIL=[];
@@ -10490,7 +10494,7 @@ function sinuPost(src,ranges){
     else if(m=l.match(/^T(\d+) M06(?: \((.*)\))?$/)){T=+m[1];const nm=(m[2]||'').replace(/"/g,'');
       if(M.tcall==='tdm6')W(`T${T} D1 M6`+(nm?' ; '+nm:''));else{if(M.tcall==='nom')W(`T="${nm||'T'+T}"`);else W(`T${T}`+(nm?' ; '+nm:''));W('M6');W('D1');}}
     else if(m=l.match(/^G00 G90 (G5\d) (X\S+ Y\S+) S(\d+) (M0[34])$/)){S=+m[3];const op=state.ops[opi],d=op&&OPS[op.type],mill=d&&d.group==='Fraisage';
-      if(M.c832!==false&&mill){const mode=part==='EBAUCHE'?'_ROUGH':part==='FINITION'?'_FINISH':'_SEMIFIN';W(`CYCLE832(${F3(mode==='_ROUGH'?+M.tolR||.05:+M.tol||.01)},${mode},1)`);c832=true;}
+      if(M.c832!==false&&mill){W(c832Sinu(M,part));c832=true;}
       else if(!mill)c832off();
       if(plane){W(`G0 Z${F3(zs)} S${S} ${m[4].replace('M0','M')}`);W(`G0 ${m[2]}`);}else W(`G0 G90 ${m[1]} ${m[2]} S${S} ${m[4].replace('M0','M')}`);}
     else if(m=l.match(/^G43 H\d+ Z(\S+)( M08)?$/)){W(`G0 Z${m[1]}${m[2]?' M8':''}`);}
@@ -11144,7 +11148,7 @@ function renderMach(){const ed=$('#machEd'),P=state.P,{f,s}=progFields(P);
       ${sie?`<div class="f"><label for="m_tcall">Appel d’outil</label><select id="m_tcall" data-m="tcall"><option value="tdm6"${M.tcall!=='nom'&&M.tcall!=='num'?' selected':''}>T1 D1 M6</option><option value="num"${M.tcall==='num'?' selected':''}>Par numéro : T1 · M6 · D1</option><option value="nom"${M.tcall==='nom'?' selected':''}>Par nom : T="NOM" · M6 · D1</option></select></div>
       <div class="f chk"><label><input type="checkbox" id="m_c832" data-m="c832"${M.c832!==false?' checked':''}> CYCLE832 (usinage grande vitesse)</label></div>
       <div class="f chk"><label title="WORKPIECE en tête du programme : la simulation de la commande part du brut de la phase (bloc, cylindre, sinon boîte englobante)"><input type="checkbox" id="m_wp" data-m="wp"${M.wp!==false?' checked':''}> Brut pour la simulation (WORKPIECE)</label></div>
-      ${M.c832!==false?mf('tolR','Tolérance ébauche (_ROUGH)','mm')+mf('tol','Tolérance finition (_FINISH)','mm'):''}
+      ${M.c832!==false?`<div class="f"><label for="m_c8s">Textes CYCLE832</label><select id="m_c8s" data-m="c8s"><option value="sie"${M.c8s!=='dmg'?' selected':''}>Siemens : _ROUGH · _SEMIFIN · _FINISH</option><option value="dmg"${M.c8s==='dmg'?' selected':''}>DMG MORI : _STD_ROUGH · _STD_FINISH</option></select></div>`+mf('tolR',`Tolérance ébauche (${M.c8s==='dmg'?'_STD_ROUGH':'_ROUGH'})`,'mm')+mf('tol',`Tolérance finition (${M.c8s==='dmg'?'_STD_FINISH':'_FINISH'})`,'mm'):''}
       <div class="f"><label for="m_supaD">Remontée au Z0 machine</label><select id="m_supaD" data-m="supaD"><option value="d1"${M.supaD!=='d0'?' selected':''}>Correcteur gardé : SUPA Z=-$P_TOOLL[1]</option><option value="d0"${M.supaD==='d0'?' selected':''}>Correcteur annulé : SUPA Z0 D0</option></select></div>
       ${mf('parkY','Y de dégagement en fin (SUPA)','mm')}
       <div class="f wide"><small>Remontée (fin de programme, reprise à une opération) : ${M.supaD==='d0'?'G0 SUPA Z0 D0 — le correcteur est annulé jusqu’au prochain appel d’outil.':'G0 SUPA Z=-$P_TOOLL[1] — le correcteur D reste actif, la pointe descend de la longueur de l’outil actif pour amener le nez de broche au Z0 machine.'}${M.parkY!==''&&M.parkY!=null?` Fin : puis G0 SUPA Y${num(M.parkY)} (coordonnée machine)`:''}, M30. Laissez le Y vide pour ne dégager que Z.</small></div>`
