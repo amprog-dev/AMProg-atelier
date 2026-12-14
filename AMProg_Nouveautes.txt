@@ -7,6 +7,17 @@ des modules.
 La notice complète s'ouvre avec le bouton « Aide » des modules.
 
 
+2.87 - 14/12/2026 - Modules plus réactifs pendant la saisie
+------------------------------------------------------------
+- Un clic sur une opération de la gamme la sélectionne tout de suite : le
+  programme et la simulation ne sont plus recalculés, rien n'a changé.
+- Le code CN coloré n'est écrit qu'à l'ouverture de l'onglet Code CN. Le
+  programme, les alertes et la simulation restent à jour en continu.
+- Simulation : après une modification, l'enlèvement de matière reprend à
+  l'opération modifiée au lieu de repartir du brut (les opérations d'avant
+  ne sont plus resimulées). Même chose quand on recule le curseur de
+  lecture. Le résultat est identique au calcul complet.
+
 2.86 - 14/12/2026 - Fraisage Sinumerik : CYCLE832 aux textes DMG MORI
 ---------------------------------------------------------------------
 - Sur les DMG 65V, DMG 85VL et DMU 90P, le réglage grande vitesse s'écrit

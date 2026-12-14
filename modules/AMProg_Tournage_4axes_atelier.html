@@ -8571,7 +8571,7 @@ td.calc small{display:block;font:11px var(--mono);color:var(--muted);white-space
 
 </script>
 <script>
-const CORE_VER='2.86';
+const CORE_VER='2.87';
 const ATELIER_FILE='AMProg_Tournage_4axes_atelier.html',ATELIER_BUILD='14/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "modules/AMRetroGCode.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='tournage',ED_NAME='AMProg Tournage',ED_OTHER='AMProg Tournage 2 axes',CTRL_OFF=["fanuc", "mazak"];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
@@ -10044,7 +10044,7 @@ function backplot(){
     else{const a=[Z,X/2],b=[nz,nx/2],R=w.R!==undefined?w.R:dist(a,b)/2,cc=arcCenter(a,b,R,mot)||a,q={t:'A',a,b,cx:cc[0],cy:cc[1],dir:mot};
       const{a0,sw,r}=arcSweep(q),n=Math.min(400,Math.max(6,Math.ceil(Math.abs(sw)*r/.25)));
       for(let k=1;k<=n;k++){const an=a0+sw*k/n;if(k===n)add(nx,nz,'feed');else add(2*(cc[1]+r*Math.sin(an)),cc[0]+r*Math.cos(an),'feed');}}}
-  compPath(segs);SEGS=segs;TCHG=tch;MATV++;}
+  compPath(segs);segDiffNote(SEGS,segs,JSON.stringify(state.tools));SEGS=segs;TCHG=tch;MATV++;}
 
 /* centre du bec avec la correction G41 / G42 (2.29), comme la CN : chaque élément décalé du rayon de bec, côté de l'outil ; angle rentrant : intersection
    des deux décalages (sinon le bec déborde dans l'élément suivant et entaille la pièce) ; angle saillant : arc autour du point programmé ; bloc de démarrage :
@@ -10144,7 +10144,7 @@ function stampMat(M,p){const n=Math.floor(p+1e-9),f=n<SEGS.length?p-n:0;
   if(f>1e-6){const q=SEGS[n],f0=M.pn===n?M.pf:0;if(f>f0&&!HIDE.has(q.op)&&!q.pol){const L=(u,v,t)=>u.map((x,k)=>x+(v[k]-x)*t),pq={...q,a:L(q.a,q.b,f0),b:L(q.a,q.b,f)};
     if(q.ca&&q.cb){pq.ca=L(q.ca,q.cb,f0);pq.cb=L(q.ca,q.cb,f);if(f0>0)delete pq.cj;}stampOne(M,pq);}if(f>f0||M.pn!==n){M.pn=n;M.pf=Math.max(f,f0);}}
   M.pos=M.pn===M.count?M.count+M.pf:M.count;return M;}
-function stampTo(M,to){for(let i=M.count;i<to;i++){const q=SEGS[i];if(HIDE.has(q.op)||q.pol)continue;stampOne(M,q);}M.count=to;}
+function stampTo(M,to){for(let i=M.count;i<to;i++){const q=SEGS[i];if(M.snaps)matSnap(M,i);if(HIDE.has(q.op)||q.pol)continue;stampOne(M,q);}M.count=to;}
 function stampOne(M,q){{
     if(M.top&&!M.hcr[q.op]){const T=M.tm[q.T];if(T){const[pa,pb]=tipAB(q,T),L=dist(pa,pb),n=Math.min(40,Math.max(1,Math.ceil(L/1.5)));
       for(let s=0;s<=n&&!M.hcr[q.op];s++){const tip=[pa[0]+(pb[0]-pa[0])*s/n,pa[1]+(pb[1]-pa[1])*s/n],B=toolBodies(T,tip);
@@ -10205,11 +10205,23 @@ function thrMesh(M,B,cut,cols){const{G}=B,K=G.K,ext=G.ext,rc=B.rc,cs=M.cs,TP=2*M
       I[ii++]=base;I[ii++]=base+1;I[ii++]=base+2;I[ii++]=base;I[ii++]=base+2;I[ii++]=base+3;}});
   return{V:V.subarray(0,v),I:I.subarray(0,ii)};}
 const MATC={};
-function getMat(key,count,target,cell){let M=MATC[key];const hs=[...HIDE].join(',');
-  if(!M||M.ver!==MATV||M.hide!==hs||count<M.pos-1e-9)M=MATC[key]=newMat(target,cell);return stampMat(M,count);}
-function crashCheck(){let M=MATC.chk;const hs=[...HIDE].join(',');
-  if(!M||M.ver!==MATV||M.hide!==hs||!M.top){M=MATC.chk=newMat(6e4);M.top=new Float32Array(M.nz);M.bot=new Float32Array(M.nz);colUpd(M,0,M.nz-1);}
-  stampMat(M,SEGS.length);CRASH=Object.entries(M.crash).map(([op,p])=>({i:+op,...p}));JAWHIT=[];
+/* (2.87) instantanés de la matière (core/sim.js) : grille (Z, r), rayons mini / maxi par colonne, brut de révolution et hélices des filets, alertes */
+const MATSNAP={
+  take:M=>({m:M.m.slice(),top:M.top?M.top.slice():null,bot:M.bot?M.bot.slice():null,sh:M.sh?M.sh.slice():null,shC:M.shM?structuredClone(M.shM.lastC):null,
+    thr:M.thr?structuredClone(M.thr):null,lastC:structuredClone(M.lastC),crash:{...M.crash},jaw:{...M.jaw},hcr:{...M.hcr}}),
+  put:(N,st)=>{N.m.set(st.m);if(st.top){N.top=st.top.slice();N.bot=st.bot.slice();}
+    if(st.sh){N.sh=st.sh.slice();N.shM={z0:N.z0,cs:N.cs,nz:N.nz,nr:N.nr,m:N.sh,tm:N.tm,R:N.R,lastC:structuredClone(st.shC),ci0:Infinity,ci1:-1};}
+    if(st.thr)N.thr=structuredClone(st.thr);N.lastC=structuredClone(st.lastC);N.crash={...st.crash};N.jaw={...st.jaw};N.hcr={...st.hcr};},
+  base:M=>({k:[M.z0,M.cs,M.nz,M.nr,M.R,JSON.stringify(M.jz),!!M.top].join('|'),m:M.m.slice()}),
+  same:(N,B)=>{if([N.z0,N.cs,N.nz,N.nr,N.R,JSON.stringify(N.jz),!!N.top].join('|')!==B.k)return false;const a=N.m,c=B.m;for(let i=0;i<a.length;i++)if(a[i]!==c[i])return false;return true;}};
+/* top : grille de contrôle avec rayons mini / maxi par colonne (alertes, curseur de l'opération) */
+function getMat(key,count,target,cell,top){let M=MATC[key];const hs=[...HIDE].join(',');
+  const mk=()=>{const N=newMat(target,cell);if(top){N.top=new Float32Array(N.nz);N.bot=new Float32Array(N.nz);colUpd(N,0,N.nz-1);}return N;};
+  if(M&&(M.hide!==hs||!!M.top!==!!top))M=null;
+  if(M&&(M.ver!==MATV||count<M.pos-1e-9))M=matResume(M,count,mk);
+  if(!M||M.ver!==MATV){M=mk();matInit(M,M.m.length*(M.m.BYTES_PER_ELEMENT||1)*2+(top?8*M.nz:0));}
+  MATC[key]=M;return stampMat(M,count);}
+function crashCheck(){const M=getMat('chk',SEGS.length,6e4,0,true);CRASH=Object.entries(M.crash).map(([op,p])=>({i:+op,...p}));JAWHIT=[];
   COLL=Object.entries(M.hcr).map(([op,p])=>({i:+op,z:p.z,r:p.r,m:hcrMsg(p)})).concat(fixCheck());}
 let COLL=[];
 function hcrMsg(p){const B=p.B,g=B.g,at=`près de X${fmt(r3(2*p.r))} Z${fmt(r3(p.z))}`;
@@ -10235,9 +10247,7 @@ function opChk(oc){const q=SEGS[oc.ci],T=toolMap()[q.T];if(!T)return{na:1,m:['Ou
   if(q.pol)return{na:1,m:['Usinage à l’axe C : pas de contrôle à la position dans cet aperçu (voir les alertes du programme).']};
   const tip=tipOf(oc.tq,T),B=toolBodies(T,tip),m=[],at=`X${fmt(r3(2*tip[1]))} Z${fmt(r3(tip[0]))}`;
   for(const f of holdGeo().F){const hc=B.cut.some(Q=>hitF(Q,f)),hb=!hc&&B.body.some(Q=>hitF(Q,f));if(hc||hb)m.push(`${hc?'L’outil':'Le porte-outil de'} T${q.T} touche ${f.name} en ${at}.`);}
-  if(!HIDE.has(q.op)){let M=MATC.cur;const hs=[...HIDE].join(',');
-    if(!M||M.ver!==MATV||M.hide!==hs||oc.ci<M.pos-1e-9){M=MATC.cur=newMat(1e5);M.top=new Float32Array(M.nz);M.bot=new Float32Array(M.nz);colUpd(M,0,M.nz-1);}
-    stampMat(M,oc.ci);
+  if(!HIDE.has(q.op)){const M=getMat('cur',oc.ci,1e5,0,true);
     if(q.k==='rapid'&&oc.ff>0){const A=toolBodies(T,tipAB(q,T)[0]);let n=0;A.cut.forEach((Q,k)=>{n+=clearConvex(M,hull(Q.concat(B.cut[k]||[])),true);});
       if(n>2)m.push(`L’outil T${q.T} entre dans la matière en rapide en ${at}.`);}
     stampMat(M,oc.ci+oc.ff);
@@ -10672,10 +10682,15 @@ function renderOp(){const ed=$('#editor'),sel=state.sel;
   h+=`</div>`;ed.innerHTML=h;}
 
 function hl(l){return esc(l).replace(/(\([^)]*\)|;.*$)|\b(N\d+)|\b([GM]\d+)|\b([TD]\d+)/g,(m,c,n,g,t)=>c?`<span class="cm">${c}</span>`:n?`<span class="nn">${n}</span>`:g?`<span class="g">${g}</span>`:`<span class="tt">${t}</span>`);}
+/* (2.87) code CN coloré : écrit seulement quand l'onglet Code CN est affiché (sinon à son ouverture, setTab) */
+let CODEDIRTY=true;
+const codeShown=()=>{const t=document.getElementById('tab-code');return !!t&&!t.hidden;};
+function renderCode(){const sel=state.sel,CC=curCode(),rg=sel.k==='op'?CC.ranges[sel.id]:null,HL=mzbOn()?hlMzb:mazOn()?hlMaz:SHOWAPT?hlApt:hl;CODEDIRTY=false;
+  $('#code').innerHTML=CC.lines.map((l,i)=>`<span class="cl${rg&&i>=rg[0]&&i<=rg[1]?' hi':''}">${HL(l)}</span>`).join('');}
 function renderOut(){
   const sel=state.sel,CC=curCode(),rg=sel.k==='op'?CC.ranges[sel.id]:null;
   const HL=mzbOn()?hlMzb:mazOn()?hlMaz:SHOWAPT?hlApt:hl;
-  $('#code').innerHTML=CC.lines.map((l,i)=>`<span class="cl${rg&&i>=rg[0]&&i<=rg[1]?' hi':''}">${HL(l)}</span>`).join('');
+  if(codeShown())renderCode();else CODEDIRTY=true;
   let tmin=0;const rap=+state.P.rapid||8000;SEGS.forEach(s=>{const l=s.len??dist(s.a,s.b);tmin+=l/(s.k==='rapid'?rap:Math.max(1,s.fm));});
   const sec=Math.round(tmin*60+TCHG*3);
   const toolsUsed=new Set(state.ops.filter(o=>o.on!==false&&o.tool!=null&&!OPS[o.type].noTool).map(o=>o.tool)).size;
@@ -10689,7 +10704,7 @@ function renderOut(){
 function scrollToOp(){const rg=state.sel.k==='op'?curCode().ranges[state.sel.id]:null;if(!rg)return;const el=$('#code').children[rg[0]];if(el){const box=$('#code');box.scrollTop=el.offsetTop-box.offsetTop-8;}}
 
 let tmr=null;
-function refresh(opts={}){renderPhases();generate();backplot();renderSide();if(opts.editor)renderEditor();renderOut();draw();save();if(opts.scroll)scrollToOp();}
+function refresh(opts={}){renderPhases();if(!opts.view){generate();backplot();}renderSide();if(opts.editor)renderEditor();renderOut();draw();save();if(opts.scroll)scrollToOp();}
 const soon=()=>{clearTimeout(tmr);tmr=setTimeout(()=>{generate();backplot();renderSide();renderOut();draw();save();if(state.sel.k==='op'){const i=opIndex(state.sel.id);const h=$('#editor h2');if(h&&i>=0)h.textContent=opLabel(state.ops[i]);}refreshToolCalc();updSchemas();
   const inf=document.querySelector('#editor [data-info]');if(inf&&state.sel.k==='op'){const op=state.ops[opIndex(state.sel.id)],f=op&&OPS[op.type].fields.find(x=>x.type==='info');if(f)inf.innerHTML=`<span>${f.fn(op.p)}</span>`;}},160);};
 function refreshToolCalc(){const Ds=2*stockR(state.P);document.querySelectorAll('#toolsEd tbody tr').forEach((tr,i)=>{const t=state.tools[i];if(!t)return;const c=tr.querySelector('td.calc'),kd=TT[t.type].kind;if(!c)return;
@@ -10708,13 +10723,13 @@ function addOp(key){const[type,side]=ADDMAP[key]||[key,null];const P=state.P,x={
   const at=state.sel.k==='op'&&opIndex(state.sel.id)>=0?opIndex(state.sel.id)+1:state.ops.length;state.ops.splice(at,0,op);state.sel={k:'op',id:op.id};refresh({editor:true,scroll:true});
   toast(`${OPS[type].label}${side?' intérieur':''} ajouté${x.rows&&type==='finition'&&!side?' : profil repris de l’ébauche':''}`);}
 $('#ribbon').addEventListener('click',e=>{const b=e.target.closest('button[data-add]');if(b){addOp(b.dataset.add);if(TAB!=='usinage')setTab('usinage');}});
-const selectOp=id=>{state.sel={k:'op',id};refresh({editor:true,scroll:true});};
+const selectOp=id=>{state.sel={k:'op',id};refresh({editor:true,scroll:true,view:true});};
 $('#side').addEventListener('click',e=>{const b=e.target.closest('button[data-op]');if(b)selectOp(b.dataset.op);});
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b)setTab(b.dataset.go);});
 let TAB='usinage';try{TAB=localStorage.getItem('numt-tab')||'usinage';}catch(e){}
 function setTab(t){TAB=t;document.querySelectorAll('#tabs [data-tab]').forEach(b=>{const on=b.dataset.tab===t;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
   document.querySelectorAll('main .tab').forEach(s=>s.hidden=s.id!=='tab-'+t);try{localStorage.setItem('numt-tab',t);}catch(e){}
-  if(t==='code')renderXfer();requestAnimationFrame(()=>{draw();if(t==='code')scrollToOp();});}
+  if(t==='code'){if(CODEDIRTY){renderCode();codeMark();}renderXfer();}requestAnimationFrame(()=>{draw();if(t==='code')scrollToOp();});}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab);});
 $('#tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const bs=[...document.querySelectorAll('#tabs [data-tab]')],i=bs.findIndex(b=>b.dataset.tab===TAB),n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];setTab(n.dataset.tab);n.focus();});
 
@@ -12981,6 +12996,39 @@ function mmGrid(g,W,H,o){if(!MMGRID||!(o.sc>0)||!isFinite(o.ox)||!isFinite(o.oy)
     /* noms des axes au bout positif */
     g.font='700 12px "IBM Plex Mono",monospace';tag(o.h[0]+'+',W-6,yh,'right',o.h[1]);tag(o.v[0]+'+',inV?Math.min(W-40,Math.max(6,ox+7)):6,top?66:50,'left',o.v[1]);
     g.restore();}};}
+/* ============ Reprise de la matière après une modification (noyau 2.87) ============
+   Avant 2.87, toute modification (MATV++) effaçait les grilles de matière (MATC), recalculées depuis le premier segment.
+   Désormais : backplot note le premier segment changé (segDiffNote → SEGDIFF[MATV]) ; chaque grille garde des instantanés de son état
+   au début des opérations (matSnap, pendant le calcul) ; getMat repart de l'instantané le plus proche avant le premier segment changé
+   (ou avant la position demandée quand on recule dans la simulation) : matResume. Brut, outils ou opérations masquées changés : départ du brut.
+   Propre à chaque appli : MATSNAP = {take(M) : copie de l'état modifiable, put(N, st) : pose une copie dans la grille neuve N,
+   base(M) : empreinte du brut de départ, same(N, B) : la grille neuve N part du même brut que B}. */
+let SEGDIFF={},SEGSIG='';
+const SNAPBYTES=24e6; /* mémoire des instantanés, par grille */
+function segEqv(a,b){if(a===b)return true;if(typeof a!=='object'||typeof b!=='object'||!a||!b)return typeof a==='number'&&typeof b==='number'&&a!==a&&b!==b;
+  if(Array.isArray(a)||ArrayBuffer.isView(a)){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!segEqv(a[i],b[i]))return false;return true;}
+  const ka=Object.keys(a),kb=Object.keys(b);if(ka.length!==kb.length)return false;for(const k of ka)if(!segEqv(a[k],b[k]))return false;return true;}
+/* segments : mêmes champs, hors numéro de ligne du programme (li) et avance (F, fm : temps seulement) */
+const SEGSKIP=new Set(['li','F','fm']);
+function segSame(p,q){const ka=Object.keys(p),kb=Object.keys(q);let na=0,nb=0;
+  for(const k of ka){if(SEGSKIP.has(k))continue;na++;if(!segEqv(p[k],q[k]))return false;}for(const k of kb)if(!SEGSKIP.has(k))nb++;return na===nb;}
+/* appelé par backplot juste avant MATV++ : old = segments d'avant, neu = nouveaux, sig = ce qui change la coupe hors segments (outils…) */
+function segDiffNote(old,neu,sig){let d=0;
+  if(old&&sig===SEGSIG){const n=Math.min(old.length,neu.length);while(d<n&&segSame(old[d],neu[d]))d++;}
+  SEGSIG=sig;SEGDIFF[MATV+1]=d;const lo=MATV-200;for(const k in SEGDIFF)if(+k<lo)delete SEGDIFF[k];}
+/* grille neuve gérée par getMat : instantanés possibles */
+function matInit(M,bytes){M.snaps=new Map();M.stride=1;M.smax=Math.max(0,Math.min(48,Math.floor(SNAPBYTES/Math.max(1,bytes))));M.base=MATSNAP.base(M);return M;}
+/* instantané avant le segment i, au début d'une opération (pas pendant une coupe partielle du segment i) */
+function matSnap(M,i){if(!M.snaps||!M.smax||i<=0||i>=SEGS.length||M.pn===i)return;const op=SEGS[i].op;if(op===SEGS[i-1].op||M.snaps.has(i)||op%M.stride)return;
+  M.snaps.set(i,{i,op,st:MATSNAP.take(M)});
+  while(M.snaps.size>M.smax){M.stride*=2;for(const[k,s]of M.snaps)if(s.op%M.stride)M.snaps.delete(k);}}
+/* grille reprise depuis un instantané de M (ou null : repartir du brut). fresh() : grille neuve (brut) */
+function matResume(M,count,fresh){if(!M||!M.snaps||!M.snaps.size)return null;let d=Infinity;
+  for(let v=M.ver+1;v<=MATV;v++){const x=SEGDIFF[v];if(x===undefined)return null;d=Math.min(d,x);}
+  const lim=Math.min(d,Math.floor(count+1e-9));let S=null;for(const s of M.snaps.values())if(s.i<=lim&&(!S||s.i>S.i))S=s;
+  if(!S)return null;const N=fresh();if(!MATSNAP.same(N,M.base))return null;
+  for(const k of [...M.snaps.keys()])if(k>d)M.snaps.delete(k);
+  MATSNAP.put(N,S.st);N.count=N.pos=S.i;N.pn=-1;N.pf=0;N.snaps=M.snaps;N.stride=M.stride;N.smax=M.smax;N.base=M.base;return N;}
 /* ============ Curseur de l'opération (a52, noyau 2.65) ============
    Aperçu de l'onglet Usinage : quand une opération est sélectionnée, l'outil monté (plaquette ou fraise, porte-outil) est dessiné à la position
    du curseur #opCurR, qui parcourt l'opération en temps machine (rapides compris) ; la matière est enlevée jusqu'à cette position.
