@@ -8622,7 +8622,7 @@ table.t tr.plon td{background:var(--acc-soft)}
 
 </script>
 <script>
-const CORE_VER='2.86';
+const CORE_VER='2.87';
 const ATELIER_FILE='AMProg_Fraisage_5axes_atelier.html',ATELIER_BUILD='14/12/2026',ATELIER_KIT=["AMProg_atelier.html", "modules/AMProg_Fraisage_5axes_atelier.html", "modules/AMProg_Tournage_4axes_atelier.html", "modules/AMProg_Cinematique_atelier.html", "modules/AMProg_Retours.html", "modules/AMProg_Aide.html", "modules/AMProg_Compare.html", "modules/AMRetroGCode.html", "AMProg_Nouveautes.txt"],ATELIER_DIR='AMProg atelier',ATELIER_SUB='modules/';
 const EDITION='expert',ED_BUILD=true,ED_APP='fraisage',ED_NAME='AMProg Fraisage',ED_OTHER='AMProg Fraisage 3 axes',CTRL_OFF=[];
 /* (2.58) AMProgCompare : module ouvert dans une colonne de la page de comparaison (adresse ?cmp=L corrigé, ?cmp=R élève).
@@ -10594,7 +10594,7 @@ function backplot(){
     else arcTo([x,y],el.cx,el.cy,el.dir,[nx,ny],z,nz,'feed');
     qx=nx;qy=ny;qz=nz;}
   if(comp)flush(null);
-  SEGS=segs;HOLES_=holes;MATV++;
+  segDiffNote(SEGS,segs,JSON.stringify(state.tools));SEGS=segs;HOLES_=holes;MATV++;
   const M=curMach();if(segs.length){const e=[1e9,-1e9,1e9,-1e9,1e9,-1e9];segs.forEach(q=>[q.a,q.b].forEach(p=>{for(let k=0;k<3;k++){e[2*k]=Math.min(e[2*k],p[k]);e[2*k+1]=Math.max(e[2*k+1],p[k]);}}));
     [['X',e[1]-e[0],M.xMax],['Y',e[3]-e[2],M.yMax],['Z',e[5]-e[4],M.zMax]].forEach(([k,d,c])=>{if(+c>0&&d>+c)GEN.warns.push({i:-1,m:`Débattement en ${k} de ${num(r3(d))} mm, supérieur à la course ${k} de ${M.name} (${num(c)} mm).`});});}}
 
@@ -10640,7 +10640,7 @@ function newMat(res,cap){const P=state.P,b=stockB(P),cs=Math.max(res,Math.sqrt((
 /* matière jusqu'à la position p (segments, fractionnaire) : segments entiers, puis le segment en cours jusqu'à la pointe de l'outil
    (la coupe partielle est contenue dans la coupe entière : le segment sera repassé en entier ensuite) */
 function stampMat(M,p){const n=Math.floor(p+1e-9),f=n<SEGS.length?p-n:0;
-  if(n>M.count){if(M.pn>=M.count&&M.pn<n)M.pn=-1;for(let i=M.count;i<n;i++){const q=SEGS[i];if(!HIDE.has(q.op))stampSeg(M,q);}M.count=n;}
+  if(n>M.count){if(M.pn>=M.count&&M.pn<n)M.pn=-1;for(let i=M.count;i<n;i++){const q=SEGS[i];if(M.snaps)matSnap(M,i);if(!HIDE.has(q.op))stampSeg(M,q);}M.count=n;}
   if(f>1e-6){const q=SEGS[n],f0=M.pn===n?M.pf:0;if(f>f0&&!HIDE.has(q.op)){const L=(u,v,t)=>u.map((x,k)=>x+(v[k]-x)*t);stampSeg(M,{...q,a:L(q.a,q.b,f0),b:L(q.a,q.b,f)});}if(f>f0||M.pn!==n){M.pn=n;M.pf=Math.max(f,f0);}}
   M.pos=M.pn===M.count?M.count+M.pf:M.count;return M;}
 function stampSeg(M,q){const{b,cs,nx,ny,h,floor}=M,tol=.05;
@@ -10659,10 +10659,19 @@ function stampSeg(M,q){const{b,cs,nx,ny,h,floor}=M,tol=.05;
       if(sh){const d=Math.sqrt(d2);if(sh.tan)z+=Math.max(0,d-sh.tip)/sh.tan;else if(sh.qdr){const[rp,rq]=sh.qdr;if(d>rp)z+=Math.sqrt(Math.max(0,rq*rq-(rp+rq-d)**2));}else if(sh.ball)z+=sh.ball-Math.sqrt(Math.max(0,sh.ball*sh.ball-d2));}
       const id=j*nx+k;if(z<h[id]){if(q.k==='rapid'&&h[id]-Math.max(z,floor)>tol&&!M.crash[q.op])M.crash[q.op]={x:cx,y:cy,z};h[id]=Math.max(z,floor-.001);if(M.holes&&M.holes.size&&M.holes.has(id)){trimH(M,id);M.hver=(M.hver||0)+1;}}}}}}
 const MATC={};
+/* (2.87) instantanés de la matière (core/sim.js) : carte des hauteurs, trous des plans inclinés, alertes déjà trouvées */
+const MATSNAP={
+  take:M=>({h:M.h.slice(),holes:M.holes?new Map([...M.holes].map(([k,v])=>[k,v.map(iv=>iv.slice())])):null,hver:M.hver,crash:{...M.crash},hcr:{...M.hcr}}),
+  put:(N,st)=>{N.h.set(st.h);N.holes=st.holes?new Map([...st.holes].map(([k,v])=>[k,v.map(iv=>iv.slice())])):null;N.hver=st.hver;N.crash={...st.crash};N.hcr={...st.hcr};},
+  base:M=>({k:[M.b.join(','),M.cs,M.nx,M.ny,M.floor,M.zt,M.gk||''].join('|'),h:M.h.slice(),holes:M.holes?JSON.stringify([...M.holes]):''}),
+  same:(N,B)=>{if([N.b.join(','),N.cs,N.nx,N.ny,N.floor,N.zt,N.gk||''].join('|')!==B.k||(N.holes?JSON.stringify([...N.holes]):'')!==B.holes)return false;
+    const a=N.h,c=B.h;for(let i=0;i<a.length;i++)if(a[i]!==c[i])return false;return true;}};
 function getMat(key,count,res,cap){let M=MATC[key];const hs=[...HIDE].join(',');
-  if(!M||M.ver!==MATV||M.res!==res||M.hide!==hs||count<M.pos-1e-9||(key==='chk'&&M.gk!==CHKGK))M=MATC[key]=newMat(res,cap);
-  if(key==='chk'&&!M.geo){M.geo=CHKGEO;M.gk=CHKGK;}
-  return stampMat(M,count);}
+  const mk=()=>{const N=newMat(res,cap);if(key==='chk'){N.geo=CHKGEO;N.gk=CHKGK;}return N;};
+  if(M&&(M.res!==res||M.hide!==hs||(key==='chk'&&M.gk!==CHKGK)))M=null;
+  if(M&&(M.ver!==MATV||count<M.pos-1e-9))M=matResume(M,count,mk);
+  if(!M||M.ver!==MATV){M=mk();matInit(M,4*M.h.length);}
+  MATC[key]=M;return stampMat(M,count);}
 let CHKGEO=null,CHKGK='';
 function crashCheck(){const G={};state.tools.forEach(t=>G[t.t]=toolGeo(t));CHKGEO=G;CHKGK=JSON.stringify(G);
   const M=getMat('chk',SEGS.length,.8,3e5);
@@ -10692,9 +10701,7 @@ function opChk(oc){const q=SEGS[oc.ci],tl=state.tools.find(t=>+t.t===+q.t);if(!t
   if(state.P.fixt==='step'){const Q=typeof ppFr==='function'?ppFr():null;if(Q){const hm=ppHmap(Q),nm=state.P.ppName?`le porte-pièce « ${state.P.ppName} »`:'le porte-pièce STEP';
       if(ppAt(hm,ppDil(hm,Math.max(0,r-.05)),x,y)>z+.02)m.push(`${nmT} touche ${nm} en ${at}.`);else if(ppAt(hm,ppDil(hm,Rh),x,y)>z+g.so+.02)m.push(`${nmH} touche ${nm} en ${at}.`);}}
   else for(const bx of fixBoxes()){if(fixHit(bx,x,y,z,z+g.so,r))m.push(`${nmT} touche ${bx.name} en ${at}.`);else if(fixHit(bx,x,y,z+g.so,z+g.so+g.hl,Rh))m.push(`${nmH} touche ${bx.name} en ${at}.`);}
-  if(!HIDE.has(q.op)){let M=MATC.cur;const hs=[...HIDE].join(',');
-    if(!M||M.ver!==MATV||M.hide!==hs||oc.ci<M.pos-1e-9)M=MATC.cur=newMat(.4,4e5);
-    stampMat(M,oc.ci);const{b,cs,nx,ny,h,floor}=M,cells=(px,py,R,f)=>{const k0=Math.max(0,Math.floor((px-R-b[0])/cs)),k1=Math.min(nx-1,Math.floor((px+R-b[0])/cs)),j0=Math.max(0,Math.floor((py-R-b[1])/cs)),j1=Math.min(ny-1,Math.floor((py+R-b[1])/cs));
+  if(!HIDE.has(q.op)){const M=getMat('cur',oc.ci,.4,4e5);const{b,cs,nx,ny,h,floor}=M,cells=(px,py,R,f)=>{const k0=Math.max(0,Math.floor((px-R-b[0])/cs)),k1=Math.min(nx-1,Math.floor((px+R-b[0])/cs)),j0=Math.max(0,Math.floor((py-R-b[1])/cs)),j1=Math.min(ny-1,Math.floor((py+R-b[1])/cs));
       for(let j=j0;j<=j1;j++){const cy=b[1]+(j+.5)*cs;for(let k=k0;k<=k1;k++){const cx=b[0]+(k+.5)*cs;if((cx-px)**2+(cy-py)**2<=R*R&&f(h[j*nx+k]))return true;}}return false;};
     if(q.k==='rapid'&&oc.ff>0&&r>0){const[ax,ay,az]=q.a,L=Math.hypot(x-ax,y-ay,z-az),n=Math.min(400,Math.max(1,Math.ceil(L/Math.max(.2,cs))));
       for(let s=0;s<=n;s++){const t=s/n,zz=az+(z-az)*t;if(cells(ax+(x-ax)*t,ay+(y-ay)*t,r,hv=>hv-Math.max(zz,floor)>.05)){m.push(`${nmT} entre dans la matière en rapide en ${at}.`);break;}}}
@@ -11223,10 +11230,15 @@ function renderOp(){const ed=$('#editor'),sel=state.sel;
 
 function hl(l){const k=l.indexOf(';'),code=k<0?l:l.slice(0,k),cm=k<0?'':l.slice(k);
   return esc(code).replace(isISO(CTRL())?/(\([^)]*\))|\b(MCALL|CYCLE\d+|HOLES\d|MSG|SUPA|CR)\b|\b([GM]\d+)\b|(T=&quot;[^&]*&quot;|\b[TDH]\d+\b)/g:/(\u0000)|\b(MCALL|CYCLE\d+|POCKET\d|HOLES\d|MSG|SUPA|CR|CYCL DEF|CYCL CALL|TOOL CALL|BLK FORM|BEGIN PGM|END PGM|LBL|FN \d+|FMAX)\b|\b([GM]\d+)\b|(T=&quot;[^&]*&quot;|\b[TDH]\d+\b)/g,(m,c,a,g,t)=>c?`<span class="cm">${c}</span>`:a?`<span class="tt">${a}</span>`:g?`<span class="g">${g}</span>`:`<span class="tt">${t}</span>`)+(cm?`<span class="cm">${esc(cm)}</span>`:'');}
+/* (2.87) code CN coloré : écrit seulement quand l'onglet Code CN est affiché (sinon à son ouverture, setTab) */
+let CODEDIRTY=true;
+const codeShown=()=>{const t=document.getElementById('tab-code');return !!t&&!t.hidden;};
+function renderCode(){const sel=state.sel,CC=curCode(),rg=sel.k==='op'?CC.ranges[sel.id]:null,HL=SHOWAPT?hlApt:hl;CODEDIRTY=false;
+  $('#code').innerHTML=CC.lines.map((l,i)=>`<span class="cl${rg&&i>=rg[0]&&i<=rg[1]?' hi':''}">${HL(l)}</span>`).join('');}
 function renderOut(){
   const sel=state.sel,CC=curCode(),rg=sel.k==='op'?CC.ranges[sel.id]:null;
   const HL=SHOWAPT?hlApt:hl;
-  $('#code').innerHTML=CC.lines.map((l,i)=>`<span class="cl${rg&&i>=rg[0]&&i<=rg[1]?' hi':''}">${HL(l)}</span>`).join('');
+  if(codeShown())renderCode();else CODEDIRTY=true;
   // stats
   let tmin=0;const rap=+state.P.rapid||15000;SEGS.forEach(s=>{const l=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1],s.b[2]-s.a[2]);tmin+=l/(s.k==='rapid'?rap:Math.max(1,s.F));});
   const tc=state.ops.filter(o=>o.on!==false&&!OPS[o.type].noTool).length,sec=Math.round(tmin*60+tc*4);
@@ -11241,7 +11253,7 @@ function renderOut(){
 function scrollToOp(){const rg=state.sel.k==='op'?curCode().ranges[state.sel.id]:null;if(!rg)return;const el=$('#code').children[rg[0]];if(el){const box=$('#code');box.scrollTop=el.offsetTop-box.offsetTop-8;}}
 
 let tmr=null;
-function refresh(opts={}){renderPhases&&$('#phases')&&renderPhases();generate();backplot();renderSide();if(opts.editor)renderEditor();renderOut();draw();save();if(opts.scroll)scrollToOp();}
+function refresh(opts={}){renderPhases&&$('#phases')&&renderPhases();if(!opts.view){generate();backplot();}renderSide();if(opts.editor)renderEditor();renderOut();draw();save();if(opts.scroll)scrollToOp();}
 const soon=()=>{clearTimeout(tmr);tmr=setTimeout(()=>{generate();backplot();renderSide();renderOut();draw();save();if(state.sel.k==='op'){const i=opIndex(state.sel.id);const h=$('#editor h2');if(h&&i>=0)h.textContent=opLabel(state.ops[i]);}refreshToolCalc();updSchemas();const inf=document.querySelector('#editor [data-info]');if(inf&&state.sel.k==='op'){const op=state.ops[opIndex(state.sel.id)],f=op&&OPS[op.type].fields.find(x=>x.type==='info');if(f)inf.innerHTML=`<span>${f.fn(op.p)}</span>`;}},160);};
 function refreshToolCalc(){document.querySelectorAll('#toolsEd tbody tr').forEach((tr,i)=>{const t=state.tools[i];if(!t)return;const sf=toolSF(t,null),c=tr.querySelectorAll('td.calc');if(c.length===2){c[0].textContent=sf.S;c[1].textContent=num(sf.F);}});}
 
@@ -11255,13 +11267,14 @@ function addOp(type){let x={};
   state.ops.splice(at,0,op);state.sel={k:'op',id:op.id};refresh({editor:true,scroll:true});
   toast(`${OPS[type].label} ajouté${Object.keys(x).length?' : positions des trous reprises de l’opération précédente':''}`);}
 $('#ribbon').addEventListener('click',e=>{const b=e.target.closest('button[data-add]');if(b){addOp(b.dataset.add);if(TAB!=='usinage')setTab('usinage');}});
-const selectOp=id=>{state.sel={k:'op',id};const op=state.ops[opIndex(id)];if(op&&plOn())state.P.plAct=op.p.plan||'';refresh({editor:true,scroll:true});};
+const selectOp=id=>{state.sel={k:'op',id};const op=state.ops[opIndex(id)];if(op&&plOn())state.P.plAct=op.p.plan||'';refresh({editor:true,scroll:true,view:true});};
 $('#side').addEventListener('click',e=>{const b=e.target.closest('button[data-op]');if(b)return selectOp(b.dataset.op);const a=e.target.closest('button[data-act]');if(a)planAct(a.dataset.act,a);});
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b)setTab(b.dataset.go);});
 /* onglets */
 let TAB='usinage';try{TAB=localStorage.getItem('amfr-tab')||'usinage';}catch(e){}
 function setTab(t){TAB=t;document.querySelectorAll('#tabs [data-tab]').forEach(b=>{const on=b.dataset.tab===t;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
   document.querySelectorAll('main .tab').forEach(s=>s.hidden=s.id!=='tab-'+t);try{localStorage.setItem('amfr-tab',t);}catch(e){}
+  if(t==='code'&&CODEDIRTY){renderCode();codeMark();}
   if(t==='code'&&typeof renderXfer==='function'&&$('#xfer').innerHTML)renderXfer();requestAnimationFrame(()=>{draw();if(t==='code')scrollToOp();});}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab);});
 $('#tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const bs=[...document.querySelectorAll('#tabs [data-tab]')],i=bs.findIndex(b=>b.dataset.tab===TAB),n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];setTab(n.dataset.tab);n.focus();});
@@ -13372,6 +13385,39 @@ function mmGrid(g,W,H,o){if(!MMGRID||!(o.sc>0)||!isFinite(o.ox)||!isFinite(o.oy)
     /* noms des axes au bout positif */
     g.font='700 12px "IBM Plex Mono",monospace';tag(o.h[0]+'+',W-6,yh,'right',o.h[1]);tag(o.v[0]+'+',inV?Math.min(W-40,Math.max(6,ox+7)):6,top?66:50,'left',o.v[1]);
     g.restore();}};}
+/* ============ Reprise de la matière après une modification (noyau 2.87) ============
+   Avant 2.87, toute modification (MATV++) effaçait les grilles de matière (MATC), recalculées depuis le premier segment.
+   Désormais : backplot note le premier segment changé (segDiffNote → SEGDIFF[MATV]) ; chaque grille garde des instantanés de son état
+   au début des opérations (matSnap, pendant le calcul) ; getMat repart de l'instantané le plus proche avant le premier segment changé
+   (ou avant la position demandée quand on recule dans la simulation) : matResume. Brut, outils ou opérations masquées changés : départ du brut.
+   Propre à chaque appli : MATSNAP = {take(M) : copie de l'état modifiable, put(N, st) : pose une copie dans la grille neuve N,
+   base(M) : empreinte du brut de départ, same(N, B) : la grille neuve N part du même brut que B}. */
+let SEGDIFF={},SEGSIG='';
+const SNAPBYTES=24e6; /* mémoire des instantanés, par grille */
+function segEqv(a,b){if(a===b)return true;if(typeof a!=='object'||typeof b!=='object'||!a||!b)return typeof a==='number'&&typeof b==='number'&&a!==a&&b!==b;
+  if(Array.isArray(a)||ArrayBuffer.isView(a)){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!segEqv(a[i],b[i]))return false;return true;}
+  const ka=Object.keys(a),kb=Object.keys(b);if(ka.length!==kb.length)return false;for(const k of ka)if(!segEqv(a[k],b[k]))return false;return true;}
+/* segments : mêmes champs, hors numéro de ligne du programme (li) et avance (F, fm : temps seulement) */
+const SEGSKIP=new Set(['li','F','fm']);
+function segSame(p,q){const ka=Object.keys(p),kb=Object.keys(q);let na=0,nb=0;
+  for(const k of ka){if(SEGSKIP.has(k))continue;na++;if(!segEqv(p[k],q[k]))return false;}for(const k of kb)if(!SEGSKIP.has(k))nb++;return na===nb;}
+/* appelé par backplot juste avant MATV++ : old = segments d'avant, neu = nouveaux, sig = ce qui change la coupe hors segments (outils…) */
+function segDiffNote(old,neu,sig){let d=0;
+  if(old&&sig===SEGSIG){const n=Math.min(old.length,neu.length);while(d<n&&segSame(old[d],neu[d]))d++;}
+  SEGSIG=sig;SEGDIFF[MATV+1]=d;const lo=MATV-200;for(const k in SEGDIFF)if(+k<lo)delete SEGDIFF[k];}
+/* grille neuve gérée par getMat : instantanés possibles */
+function matInit(M,bytes){M.snaps=new Map();M.stride=1;M.smax=Math.max(0,Math.min(48,Math.floor(SNAPBYTES/Math.max(1,bytes))));M.base=MATSNAP.base(M);return M;}
+/* instantané avant le segment i, au début d'une opération (pas pendant une coupe partielle du segment i) */
+function matSnap(M,i){if(!M.snaps||!M.smax||i<=0||i>=SEGS.length||M.pn===i)return;const op=SEGS[i].op;if(op===SEGS[i-1].op||M.snaps.has(i)||op%M.stride)return;
+  M.snaps.set(i,{i,op,st:MATSNAP.take(M)});
+  while(M.snaps.size>M.smax){M.stride*=2;for(const[k,s]of M.snaps)if(s.op%M.stride)M.snaps.delete(k);}}
+/* grille reprise depuis un instantané de M (ou null : repartir du brut). fresh() : grille neuve (brut) */
+function matResume(M,count,fresh){if(!M||!M.snaps||!M.snaps.size)return null;let d=Infinity;
+  for(let v=M.ver+1;v<=MATV;v++){const x=SEGDIFF[v];if(x===undefined)return null;d=Math.min(d,x);}
+  const lim=Math.min(d,Math.floor(count+1e-9));let S=null;for(const s of M.snaps.values())if(s.i<=lim&&(!S||s.i>S.i))S=s;
+  if(!S)return null;const N=fresh();if(!MATSNAP.same(N,M.base))return null;
+  for(const k of [...M.snaps.keys()])if(k>d)M.snaps.delete(k);
+  MATSNAP.put(N,S.st);N.count=N.pos=S.i;N.pn=-1;N.pf=0;N.snaps=M.snaps;N.stride=M.stride;N.smax=M.smax;N.base=M.base;return N;}
 /* ============ Curseur de l'opération (a52, noyau 2.65) ============
    Aperçu de l'onglet Usinage : quand une opération est sélectionnée, l'outil monté (plaquette ou fraise, porte-outil) est dessiné à la position
    du curseur #opCurR, qui parcourt l'opération en temps machine (rapides compris) ; la matière est enlevée jusqu'à cette position.
